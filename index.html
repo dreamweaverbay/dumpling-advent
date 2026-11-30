@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Dumpling Advent</title>
+<meta name="description" content="A squishy dumpling advent calendar. Open a bamboo steamer every day in December.">
+<meta name="theme-color" content="#14503F">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Dumplings">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div id="defs"></div>
+<canvas id="snow" aria-hidden="true"></canvas>
+
+<main id="app">
+  <!-- HOME -->
+  <section class="view" id="view-home" aria-label="Home">
+    <header class="topbar">
+      <h1 class="wordmark" id="wordmark">Dumpling Advent</h1>
+      <button class="round-btn sound-btn" aria-label="Sound on or off"></button>
+      <button class="round-btn" id="grownupBtn" aria-label="Grown-up settings" data-icon="gear"></button>
+    </header>
+    <div class="home-grid">
+      <div class="hero-mascot">
+        <div class="mascot-stack"><div id="mascotStack"></div><div class="mascot" id="mascot"></div></div>
+      </div>
+      <div class="hero-count" id="heroCount">
+        <p class="sleeps"><span class="sleeps-num" id="sleepsNum">0</span><span class="sleeps-label" id="sleepsLabel">sleeps until Christmas</span></p>
+        <div class="dough-tiles" id="doughTiles" aria-label="Time until Christmas">
+          <div class="dt"><b id="tD">0</b><span>days</span></div>
+          <div class="dt"><b id="tH">0</b><span>hours</span></div>
+          <div class="dt"><b id="tM">0</b><span>minutes</span></div>
+          <div class="dt"><b id="tS">0</b><span>seconds</span></div>
+        </div>
+        <div class="parade" id="parade" hidden></div>
+        <p class="today-note" id="todayNote"></p>
+        <div class="home-actions">
+          <a class="btn btn-red big" id="openBtn" href="#calendar"><span class="btn-pic" id="openPic"></span>Open the steamers</a>
+          <a class="btn btn-dough" href="#kitchen"><span class="btn-pic" id="kitchenPic"></span>Dumpling Kitchen</a>
+          <a class="btn btn-dough" href="#shelf"><span class="btn-pic" id="shelfPic"></span>My dumplings</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- CALENDAR -->
+  <section class="view" id="view-calendar" aria-label="Advent steamers">
+    <header class="topbar">
+      <a class="round-btn" href="#home" aria-label="Home" data-icon="home"></a>
+      <h2>December steamers</h2>
+      <button class="round-btn sound-btn" aria-label="Sound on or off"></button>
+    </header>
+    <p class="cal-note" id="calNote"></p>
+    <div class="cal-grid" id="calGrid"></div>
+  </section>
+
+  <!-- KITCHEN -->
+  <section class="view" id="view-kitchen" aria-label="Dumpling Kitchen">
+    <header class="topbar">
+      <a class="round-btn" href="#home" aria-label="Home" data-icon="home"></a>
+      <h2>Dumpling Kitchen</h2>
+      <button class="round-btn sound-btn" aria-label="Sound on or off"></button>
+    </header>
+    <div class="kitchen">
+      <div class="k-preview">
+        <div class="k-plate"></div>
+        <div class="k-dumpling" id="kPreview"></div>
+      </div>
+      <div class="k-panel">
+        <div class="k-tabs" id="kTabs" role="tablist"></div>
+        <div class="k-options" id="kOptions" role="tabpanel"></div>
+        <button class="btn btn-red big" id="steamIt"><span class="btn-pic" id="steamPic"></span>Steam it!</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- SHELF -->
+  <section class="view" id="view-shelf" aria-label="My dumplings">
+    <header class="topbar">
+      <a class="round-btn" href="#home" aria-label="Home" data-icon="home"></a>
+      <h2>My dumplings</h2>
+      <button class="round-btn sound-btn" aria-label="Sound on or off"></button>
+    </header>
+    <div class="shelf-scroll">
+      <h3>Advent dumplings <small id="advCount"></small></h3>
+      <div class="shelf-grid" id="advShelf"></div>
+      <h3>Kitchen creations <small id="kitCount"></small></h3>
+      <div id="kitShelf"></div>
+    </div>
+  </section>
+</main>
+
+<!-- REVEAL STAGE -->
+<div class="stage" id="stage" role="dialog" aria-modal="true" aria-label="Steamer">
+  <div class="rays" id="rays"></div>
+  <div class="stage-bar">
+    <button class="round-btn" id="stageBack" aria-label="Back" data-icon="back"></button>
+    <div class="stage-day" id="stageDay"></div>
+    <button class="round-btn lights-btn" id="lightsBtn" aria-label="Turn the lights off" data-icon="moon" hidden></button>
+    <button class="round-btn sound-btn" aria-label="Sound on or off"></button>
+  </div>
+  <div class="scene" id="scene">
+    <svg class="bs-layer bs-back" id="bsBack" viewBox="0 0 200 170" aria-hidden="true"></svg>
+    <div class="rise-clip" id="riseClip"><div class="dumpling-box" id="dumplingBox"></div></div>
+    <svg class="bs-layer bs-front" id="bsFront" viewBox="0 0 200 170" aria-hidden="true"></svg>
+    <svg class="bs-layer bs-lid" id="bsLid" viewBox="0 0 200 170" aria-hidden="true"></svg>
+    <div class="tap-hint" id="tapHint" hidden></div>
+    <div class="tap-meter" id="tapMeter" hidden><span></span><span></span><span></span></div>
+  </div>
+  <div class="stage-info" id="stageInfo"></div>
+  <canvas id="confetti" aria-hidden="true"></canvas>
+</div>
+
+<!-- GROWN-UP SETTINGS -->
+<div class="modal" id="grownup" hidden>
+  <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="gateTitle">
+    <div id="gateStep">
+      <h3 id="gateTitle">Grown-ups only</h3>
+      <p>What is <b id="gateQ"></b>?</p>
+      <div class="gate-display" id="gateDisplay" aria-live="polite"></div>
+      <div class="keypad" id="keypad"></div>
+    </div>
+    <div id="settingsStep" hidden>
+      <h3>Grown-up settings</h3>
+      <div class="set-row"><span>Peek mode<small>Opens every steamer now, for testing. Turn off before the kids play.</small></span>
+        <label class="switch"><input type="checkbox" id="peekToggle" aria-label="Peek mode"><i></i></label></div>
+      <div class="set-row"><span>Sounds<small>Squishes, pops, and jingles. No voices.</small></span>
+        <label class="switch"><input type="checkbox" id="soundToggle" aria-label="Sounds"><i></i></label></div>
+      <div class="set-actions">
+        <button class="btn btn-dough" id="resetAdvent">Close all steamers again</button>
+        <button class="btn btn-dough" id="clearKitchen">Clear kitchen creations</button>
+      </div>
+      <p class="fine">Steamers unlock by this tablet's date: day 1 on December 1, and so on. Missed days stay open to catch up. Progress is saved on this device only.</p>
+    </div>
+    <button class="btn btn-red modal-close" id="grownupClose">Done</button>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script src="js/dumplings.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
