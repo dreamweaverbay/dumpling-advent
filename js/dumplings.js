@@ -60,7 +60,7 @@ const Dumplings = (() => {
     { day: 21, name: 'Polar Pal',         tier: 'common', body: 'solid', color: '#FFFFFF', face: 'joy',     extras: ['ears', 'scarf'], scarf: '#5AA9E6' },
     { day: 22, name: 'Galaxy Goo',        tier: 'super',  body: 'galaxy', face: 'sparkle' },
     { day: 23, name: 'Santa Squish',      tier: 'super',  body: 'solid', color: '#FFD8C2', face: 'joy',     topper: 'santa', extras: ['beard', 'rednose'] },
-    { day: 24, name: 'Mega Golden Merry', tier: 'legendary', body: 'gold', size: 'mega', holo: true, face: 'sparkle', topper: 'crown' },
+    { day: 24, name: 'Giant Golden King', tier: 'legendary', body: 'gold', size: 'mega', holo: true, face: 'sparkle', topper: 'crown' },
   ];
 
   /* Kitchen options */

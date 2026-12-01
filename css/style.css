@@ -412,7 +412,7 @@ button { cursor: pointer; }
 .tile.xmas .steamer-svg { overflow: visible; }
 
 /* christmas parade in the stage */
-.xmas-parade { display: none; position: absolute; inset: 0; z-index: 3; align-content: center; justify-content: center; flex-wrap: wrap; gap: 6px 10px; padding: 10px; }
+.xmas-parade { display: none; position: absolute; inset: 0; z-index: 3; align-content: center; align-items: flex-end; justify-content: center; flex-wrap: wrap; gap: 6px 10px; padding: 10px; }
 .scene.xmas .xmas-parade { display: flex; }
 .scene.xmas .bs-layer, .scene.xmas .rise-clip { display: none; }
 .xmas-parade .squishy { width: var(--pw, 96px); animation: hop 1.6s ease-in-out infinite; }
@@ -450,3 +450,7 @@ button { cursor: pointer; }
 .pz-choice.wrong { animation: nope .45s; opacity: .35; }
 .pz-choice.right { background: var(--gold); animation: boop .55s cubic-bezier(.3,.7,.4,1.4); }
 .pz-help { font-size: clamp(16px, 1.8vw, 19px); opacity: .85; margin-top: -4px; }
+
+/* while the reveal screen is open, toasts drop in from the top so they never cover its buttons */
+.stage.open ~ .toast { bottom: auto; top: max(84px, env(safe-area-inset-top)); transform: translate(-50%, -220%); }
+.stage.open ~ .toast.show { transform: translate(-50%, 0); }

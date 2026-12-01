@@ -472,6 +472,7 @@
     token: 0, phase: 'idle',
     open(o) {
       this.o = o; this.token++; this.taps = 0; this.saved = false;
+      this.setNav('back');
       this.el.classList.add('open'); this.el.classList.remove('lights-off');
       $('#lightsBtn').hidden = o.spec.body !== 'glow'; $('#lightsBtn').classList.remove('on');
       $('#stageDay').textContent = o.day ? `December ${o.day}` : (o.mode === 'kitchen' ? 'Dumpling Kitchen' : 'My dumpling');
@@ -492,8 +493,19 @@
       else if (o.mode === 'advent' && Store.data.math !== false) this.puzzlePhase();
       else this.tapPhase();
     },
+    setNav(kind) {
+      const b = $('#stageBack');
+      this.nav = kind;
+      b.innerHTML = ICONS[kind];
+      b.setAttribute('aria-label', kind === 'home' ? 'Home' : 'Back');
+    },
+    goHome() {
+      this.close(false);
+      if (location.hash === '#home') route(); else location.hash = '#home';
+    },
     openChristmas() {
       this.token++; this.phase = 'done';
+      this.setNav('back');
       this.o = { mode: 'christmas', spec: { body: 'solid' }, name: 'Merry Christmas!', tier: 'legendary' };
       this.el.classList.add('open'); this.el.classList.remove('lights-off');
       $('#lightsBtn').hidden = true;
@@ -518,14 +530,14 @@
       Confetti.burst(sr.width / 2, sr.height * 0.4, 160, ['#FFFFFF', '#FFD36E', '#E2463F', '#2FA35B', '#9AD2FF']);
       Sound.chime(5); Sound.jingle();
     },
-    close() {
+    close(reroute = true) {
       this.token++; this.phase = 'idle';
       this.el.classList.remove('open', 'lights-off');
       this.scene.classList.remove('xmas', 'puzzling');
       $('#puzzle').hidden = true; $('#xmasParade').innerHTML = '';
       this.box.innerHTML = '';
       Confetti.parts = [];
-      route();
+      if (reroute) route();
     },
     layout() {
       const W = this.scene.clientWidth, H = this.scene.clientHeight;
@@ -641,6 +653,7 @@
       this.rays.style.setProperty('--ray', hexA(tier.color, tier.stars >= 3 ? 0.28 : 0.14));
       this.rays.classList.add('show');
       this.renderInfo();
+      if (celebrate || o.mode === 'kitchen') this.setNav('home');
       if (celebrate) {
         this.info.classList.add('reveal');
         const r = this.box.getBoundingClientRect(), sr = this.el.getBoundingClientRect();
@@ -657,7 +670,7 @@
       const banner = tier.stars >= 2 ? `<div class="rare-banner${o.tier === 'legendary' ? ' legendary' : ''}" style="--tc:${tier.color}">${ICONS.star.repeat(tier.stars)}<span>${tier.label}!</span></div>` : '';
       let html = `${banner}<h2 class="info-name"><span id="infoName">${o.name}</span>${o.mode === 'kitchen' ? `<button class="round-btn reroll" id="reroll" aria-label="New name">${ICONS.dice}</button>` : ''}</h2>`;
       if (o.mode === 'kitchen') {
-        html += `<div class="info-actions"><button class="btn btn-gold" id="saveCreation">Save to my shelf</button><button class="btn btn-dough" id="makeAnother">Make another</button></div>`;
+        html += `<div class="info-actions">${this.saved ? '<button class="btn btn-gold" id="goShelf">See my shelf</button>' : '<button class="btn btn-gold" id="saveCreation">Save to my shelf</button>'}<button class="btn btn-dough" id="makeAnother">Make another</button></div>`;
       } else if (o.day && D.FACTS[o.day]) {
         html += `<div class="info-actions"><button class="btn btn-dough fact-btn" id="factBtn">${ICONS.bulb}Dumpling fact!</button></div>`;
       }
@@ -795,7 +808,7 @@
   $('#scene').addEventListener('pointerdown', e => {
     if (Stage.phase === 'tap') { e.preventDefault(); Sound.resume(); Stage.tap(); }
   });
-  $('#stageBack').addEventListener('click', () => { Sound.tap(); Stage.close(); });
+  $('#stageBack').addEventListener('click', () => { Sound.tap(); if (Stage.nav === 'home') Stage.goHome(); else Stage.close(); });
   $('#lightsBtn').addEventListener('click', () => {
     const off = Stage.el.classList.toggle('lights-off');
     $('#lightsBtn').classList.toggle('on', off);
@@ -813,8 +826,11 @@
       Store.data.creations.unshift({ spec: o.spec, name: o.name, tier: o.tier, t: Date.now() });
       Store.data.creations = Store.data.creations.slice(0, 60);
       Store.save();
-      const b = $('#saveCreation'); b.textContent = 'Saved!'; b.disabled = true;
+      const b = $('#saveCreation'); b.outerHTML = '<button class="btn btn-gold" id="goShelf">See my shelf</button>';
       Sound.chime(2); toast(`${o.name} is on your shelf`);
+    } else if (e.target.closest('#goShelf')) {
+      Sound.tap(); Stage.close(false);
+      if (location.hash === '#shelf') route(); else location.hash = '#shelf';
     } else if (e.target.closest('#makeAnother')) {
       Sound.tap(); Stage.close();
     } else if (e.target.closest('#factBtn')) {
