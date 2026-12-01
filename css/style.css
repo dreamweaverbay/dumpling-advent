@@ -131,14 +131,14 @@ button { cursor: pointer; }
 .dumpling-box .squish-hint { top: -14%; }
 
 .hero-count { display: flex; flex-direction: column; align-items: flex-start; gap: clamp(12px, 2.2vh, 24px); }
-.sleeps { margin: 0; display: flex; align-items: baseline; gap: 16px; flex-wrap: wrap; }
+.sleeps { margin: 0; display: flex; align-items: flex-end; gap: 16px; flex-wrap: nowrap; }
 .sleeps-num {
   font-size: clamp(88px, 14vw, 170px); font-weight: 700; line-height: .85;
   color: var(--dough);
   text-shadow: 0 6px 0 #C99A5B, 0 14px 22px rgba(0,0,0,.25);
   display: inline-block; transform-origin: 50% 100%;
 }
-.sleeps-label { font-size: clamp(24px, 3.2vw, 38px); font-weight: 600; max-width: 9em; line-height: 1.1; }
+.sleeps-label { font-size: clamp(24px, 3.2vw, 38px); font-weight: 600; max-width: 6.8em; min-width: 0; flex: 0 1 auto; line-height: 1.1; padding-bottom: .1em; text-align: left; }
 .sleeps-label svg { width: .9em; height: .9em; vertical-align: -.08em; margin-right: .2em; }
 
 .dough-tiles { display: flex; gap: clamp(10px, 1.6vw, 18px); }
