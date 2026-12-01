@@ -331,7 +331,10 @@
     $$('.view').forEach(el => el.classList.toggle('active', el.id === 'view-' + current));
     ({ home: renderHome, calendar: renderCalendar, kitchen: renderKitchen, shelf: renderShelf })[current]();
   }
-  addEventListener('hashchange', () => { Sound.tap(); route(); });
+  addEventListener('hashchange', () => {
+    if (Stage.el.classList.contains('open')) Stage.close(false);
+    Sound.tap(); route();
+  });
 
   /* ---------- home ---------- */
   const MASCOT = { body: 'solid', color: '#FFF1DE', face: 'joy', topper: 'santa' };
@@ -483,6 +486,8 @@
       this.lid.style.display = '';
       this.rays.classList.remove('show');
       this.info.innerHTML = ''; this.info.classList.remove('reveal');
+      this.info.classList.toggle('tall', o.mode === 'kitchen');
+      $('#stageBanner').innerHTML = '';
       this.scene.classList.remove('xmas', 'puzzling');
       $('#puzzle').hidden = true; $('#xmasParade').innerHTML = '';
       $$('.puff', this.scene).forEach(p => p.remove());
@@ -510,6 +515,7 @@
       this.el.classList.add('open'); this.el.classList.remove('lights-off');
       $('#lightsBtn').hidden = true;
       $('#stageDay').textContent = 'December 25';
+      $('#stageBanner').innerHTML = ''; this.info.classList.remove('tall');
       this.hint.hidden = true; this.meter.hidden = true; $('#puzzle').hidden = true;
       this.box.innerHTML = '';
       this.scene.classList.remove('puzzling', 'tappable'); this.scene.classList.add('xmas');
@@ -542,7 +548,7 @@
     layout() {
       const W = this.scene.clientWidth, H = this.scene.clientHeight;
       const spec = this.o.spec;
-      const S = Math.min(W * 0.5, H * 0.74);
+      const S = Math.min(W * (H > W * 1.1 ? 0.66 : 0.5), H * 0.74);
       const sh = S * 0.85;
       const left = (W - S) / 2, top = H - sh - H * 0.03;
       [this.back, this.front, this.lid].forEach(el => Object.assign(el.style, { left: left + 'px', top: top + 'px', width: S + 'px', height: sh + 'px' }));
@@ -668,7 +674,8 @@
     renderInfo() {
       const o = this.o, tier = D.TIERS[o.tier];
       const banner = tier.stars >= 2 ? `<div class="rare-banner${o.tier === 'legendary' ? ' legendary' : ''}" style="--tc:${tier.color}">${ICONS.star.repeat(tier.stars)}<span>${tier.label}!</span></div>` : '';
-      let html = `${banner}<h2 class="info-name"><span id="infoName">${o.name}</span></h2>`;
+      $('#stageBanner').innerHTML = banner;
+      let html = `<h2 class="info-name"><span id="infoName">${o.name}</span></h2>`;
       if (o.mode === 'kitchen') html += `<button class="btn btn-dough rename-btn" id="reroll">${ICONS.dice}Pick a new name</button>`;
       if (o.mode === 'kitchen') {
         html += `<div class="info-actions">${this.saved ? '<button class="btn btn-gold" id="goShelf">See my shelf</button>' : '<button class="btn btn-gold" id="saveCreation">Save to my shelf</button>'}<button class="btn btn-dough" id="makeAnother">Make another</button></div>`;

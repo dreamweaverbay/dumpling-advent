@@ -259,7 +259,7 @@ button { cursor: pointer; }
 .tap-meter span.on { background: var(--gold); border-color: var(--gold); transform: scale(1.2); }
 .tap-hint { position: absolute; z-index: 7; left: 50%; top: 4%; transform: translateX(-50%); display: flex; align-items: center; gap: 10px; background: var(--dough); color: var(--ink); padding: 10px 20px 10px 12px; border-radius: 999px; font-size: clamp(19px, 2.2vw, 24px); font-weight: 600; white-space: nowrap; box-shadow: 0 8px 18px rgba(0,0,0,.25); animation: hintBob 1.6s ease-in-out infinite; pointer-events: none; }
 .tap-hint svg { width: 34px; height: 34px; }
-.stage-info { position: relative; z-index: 6; flex: 0 0 auto; height: clamp(150px, 25vh, 200px); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; text-align: center; }
+.stage-info { position: relative; z-index: 6; flex: 0 0 auto; height: clamp(124px, 19vh, 156px); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; text-align: center; }
 .stage-info.reveal { animation: infoIn .6s cubic-bezier(.3,.8,.3,1.3); }
 @keyframes infoIn { from { transform: translateY(30px) scale(.9); opacity: 0; } to { transform: none; opacity: 1; } }
 .info-name { margin: 0; font-size: clamp(34px, 5vw, 58px); font-weight: 700; line-height: 1; text-shadow: 0 4px 0 rgba(0,0,0,.2); display: flex; align-items: center; gap: 12px; }
@@ -355,7 +355,8 @@ button { cursor: pointer; }
   .dt b { width: 64px; font-size: 28px; }
 }
 @media (max-height: 560px) and (orientation: landscape) {
-  .stage-info { height: 130px; }
+  .stage-info { height: 116px; }
+  .stage-info.tall { height: 150px; }
   .info-name { font-size: 30px; }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -457,3 +458,7 @@ button { cursor: pointer; }
 
 .rename-btn { font-size: clamp(17px, 1.9vw, 20px); padding: 10px 18px; }
 .rename-btn svg { width: 26px; height: 26px; }
+
+/* rarity banner sits at the top of the scene, under the title, so it never covers the dumpling */
+.stage-banner { position: absolute; z-index: 7; top: 1.5%; left: 50%; transform: translateX(-50%); pointer-events: none; white-space: nowrap; }
+.stage-info.tall { height: clamp(176px, 25vh, 204px); }
