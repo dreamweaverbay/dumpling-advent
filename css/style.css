@@ -41,6 +41,7 @@ button { cursor: pointer; }
   padding: max(var(--pad), env(safe-area-inset-top)) max(var(--pad), env(safe-area-inset-right)) max(var(--pad), env(safe-area-inset-bottom)) max(var(--pad), env(safe-area-inset-left));
 }
 .view.active { display: flex; }
+.view { overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; }
 
 /* ---------- top bar ---------- */
 .topbar { display: flex; align-items: center; gap: 14px; min-height: 64px; flex: 0 0 auto; }
@@ -462,3 +463,47 @@ button { cursor: pointer; }
 /* rarity banner sits at the top of the scene, under the title, so it never covers the dumpling */
 .stage-banner { position: absolute; z-index: 7; top: 1.5%; left: 50%; transform: translateX(-50%); pointer-events: none; white-space: nowrap; }
 .stage-info.tall { height: clamp(176px, 25vh, 204px); }
+
+/* ---------- short landscape screens (phones turned sideways, small tablets) ---------- */
+@media (orientation: landscape) and (max-height: 620px) {
+  :root { --pad: 12px; }
+  .topbar { min-height: 52px; }
+  .round-btn { width: 50px; height: 50px; }
+  .round-btn svg { width: 26px; height: 26px; }
+  .wordmark { font-size: clamp(28px, 4.4vw, 44px); }
+  .topbar h2 { font-size: clamp(22px, 3vw, 32px); }
+  .home-grid { min-height: 300px; }
+  .sleeps-num { font-size: clamp(64px, 11vw, 120px); }
+  .sleeps-label { font-size: clamp(20px, 2.6vw, 30px); }
+  .dt b { width: clamp(56px, 7.6vw, 86px); font-size: clamp(24px, 3.4vw, 38px); }
+  .dt span { font-size: 13px; }
+  .hero-count { gap: 10px; }
+  .today-note { font-size: 17px; }
+  .btn { font-size: 17px; padding: 11px 18px; }
+  .btn.big { font-size: 20px; padding: 13px 22px; }
+  .btn-pic, .btn-pic svg { width: 34px; height: 34px; }
+  .home-actions { gap: 10px; }
+  .stage-bar { min-height: 50px; }
+  .stage-day { font-size: 20px; }
+  .stage-info { height: 96px; }
+  .stage-info.tall { height: 128px; }
+  .info-name { font-size: clamp(24px, 4vw, 36px); }
+  .rare-banner { font-size: 17px; padding: 5px 14px 5px 10px; }
+  .rare-banner svg { width: 18px; height: 18px; }
+  .info-actions .btn, .rename-btn { font-size: 15px; padding: 8px 14px; }
+  .tap-hint, .squish-hint { font-size: 16px; }
+  .pz-eq { font-size: clamp(30px, 5vw, 48px); }
+  .pz-choice { width: 70px; font-size: 30px; }
+  .pz-help { display: none; }
+  .k-dumpling { width: min(70%, 40vh); }
+  .k-dumpling.size-mini { width: min(44%, 26vh); }
+  .k-dumpling.size-mega { width: min(84%, 50vh); }
+  .opt .opt-pic { width: 60px; height: 64px; }
+  .opt .opt-pic .dumpling-svg { width: 56px; }
+  .k-options { grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); }
+  .cal-date { width: 48px; } .cal-date b { font-size: 22px; } .cal-date span { font-size: 12px; }
+  .cal-grid .wd { font-size: 14px; }
+}
+/* moon badge scales with the calendar square so it never swamps small tiles */
+.tile .badge { width: min(34px, 30%); height: auto; aspect-ratio: 1; }
+.tile .badge svg { width: 60%; height: 60%; }

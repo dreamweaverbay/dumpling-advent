@@ -163,6 +163,16 @@
       root.addEventListener('pointerup', e => this.up(e));
       root.addEventListener('pointercancel', e => this.up(e));
       root.addEventListener('contextmenu', e => e.preventDefault());
+      // Safari on iPhone/iPad can claim a long press for scrolling, text selection or the magnifier
+      // before pointer events finish. Native touch events with preventDefault keep the press ours.
+      root.addEventListener('touchstart', e => {
+        e.preventDefault();
+        const t = e.changedTouches[0];
+        if (!this.holding) this.down({ clientX: t.clientX, clientY: t.clientY, preventDefault() {} });
+      }, { passive: false });
+      root.addEventListener('touchmove', e => { e.preventDefault(); const t = e.changedTouches[0]; this.move({ clientX: t.clientX, clientY: t.clientY }); }, { passive: false });
+      root.addEventListener('touchend', e => { e.preventDefault(); this.up(); }, { passive: false });
+      root.addEventListener('touchcancel', () => this.up());
       Live.add(this);
     }
     down(e) {
@@ -172,7 +182,7 @@
       this.touched = true; this.demoPress = 0;
       if (this.ripple) { this.ripple.remove(); this.ripple = null; }
       this.holding = true; this.downAt = performance.now(); this.startX = e.clientX;
-      try { this.root.setPointerCapture(e.pointerId); } catch (err) { /* ignore */ }
+      if (e.pointerId != null) { try { this.root.setPointerCapture(e.pointerId); } catch (err) { /* ignore */ } }
       Sound.squish(); buzz(12);
       if (!this.trio && this.svgEl) {
         const r = this.svgEl.getBoundingClientRect(), vb = this.svgEl.viewBox.baseVal;
