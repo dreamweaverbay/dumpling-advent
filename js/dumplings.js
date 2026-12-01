@@ -31,7 +31,7 @@ const Dumplings = (() => {
      and the golden dumpling is the legend everybody hopes for. */
   const ADVENT = [
     { day: 1,  name: 'Snowy Puff',        tier: 'common', body: 'solid', color: '#FBF6EF', face: 'happy',   topper: 'holly' },
-    { day: 2,  name: 'Berry Bao',         tier: 'common', body: 'solid', color: '#FFB5C8', face: 'joy',     topper: 'bow' },
+    { day: 2,  name: 'Strawberry Puff',         tier: 'common', body: 'solid', color: '#FFB5C8', face: 'joy',     topper: 'bow' },
     { day: 3,  name: 'Frosty Blue',       tier: 'common', body: 'solid', color: '#AFDAF5', face: 'sleepy',  topper: 'snowflake' },
     { day: 4,  name: 'Tiny Triplets',     tier: 'rare',   size: 'trio',
       trio: [
@@ -75,7 +75,7 @@ const Dumplings = (() => {
   ];
   const FACES = [
     ['happy', 'Happy'], ['joy', 'Giggly'], ['sleepy', 'Sleepy'], ['wink', 'Wink'],
-    ['wow', 'Wow'], ['tongue', 'Silly'], ['sparkle', 'Starry'], ['cool', 'Cool'],
+    ['wow', 'Wow'], ['tongue', 'Silly'], ['sparkle', 'Sparkly'], ['cool', 'Cool'],
   ];
   const TOPPERS = [
     ['none', 'None'], ['santa', 'Santa hat'], ['elf', 'Elf hat'], ['antlers', 'Antlers'],
@@ -179,9 +179,12 @@ const Dumplings = (() => {
       case 'wink': eyes = dot(78) + up(122); break;
       case 'wow': eyes = dot(78, 7.5) + dot(122, 7.5); mouth = `<ellipse cx="100" cy="${139 + m}" rx="5.5" ry="6.5" fill="${ink}"/>`; break;
       case 'tongue': eyes = dot(78) + dot(122); mouth = smile + `<path d="M96 ${138 + m} Q96 ${148 + m} 101 ${148 + m} Q106 ${148 + m} 105 ${138 + m} Z" fill="#FF7E95" stroke="${ink}" stroke-width="2.5"/>`; break;
-      case 'sparkle':
-        eyes = `<path d="${star5(78, 121, 9.5, 4.2)}" fill="${spec.body === 'gold' ? '#FFFFFF' : '#FFE27A'}" stroke="${ink}" stroke-width="2.4" stroke-linejoin="round"/><path d="${star5(122, 121, 9.5, 4.2)}" fill="${spec.body === 'gold' ? '#FFFFFF' : '#FFE27A'}" stroke="${ink}" stroke-width="2.4" stroke-linejoin="round"/>`;
+      case 'sparkle': {
+        const glint = ink === CREAM ? '#8A5BD6' : '#FFFFFF';
+        const tw = x => `<g class="eye"><circle cx="${x}" cy="122" r="7.4" fill="${ink}"/><path d="${star4(4.6)}" transform="translate(${x + 2.2} 119)" fill="${glint}"/><circle cx="${x - 2.8}" cy="125.6" r="1.4" fill="${glint}" opacity=".85"/></g>`;
+        eyes = tw(78) + tw(122);
         mouth = open; break;
+      }
       case 'cool':
         eyes = `<path d="M62 114 L138 114 L136 122 Q133 132 120 132 Q107 132 104 121 L96 121 Q93 132 80 132 Q67 132 64 122 Z" fill="#1E1A2E"/><path d="M70 117 L80 117" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity="0.8"/><path d="M112 117 L122 117" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity="0.8"/>`;
         mouth = `<path d="M90 ${136 + m} Q102 ${144 + m} 112 ${133 + m}" ${sw}/>`; break;
@@ -274,7 +277,7 @@ const Dumplings = (() => {
   }
 
   /* ---------- one dumpling as an SVG group ---------- */
-  function parts(spec, id) {
+  function parts(spec, id, opts = {}) {
     const rnd = seeded(hashStr(JSON.stringify(spec)));
     const c = baseColor(spec);
     const dark = lum(c) < 0.38 && !['gold'].includes(spec.body);
@@ -329,6 +332,7 @@ const Dumplings = (() => {
         <circle cx="100" cy="158" r="5.5" fill="${RED}"/><circle cx="100" cy="171" r="5.5" fill="${GREEN}"/>`;
     }
     if (extras.includes('facepatch')) clip += `<path d="M100 92 C 120 82, 156 92, 160 130 C 164 168, 128 182, 100 182 C 72 182, 36 168, 40 130 C 44 92, 80 82, 100 92 Z" fill="${CREAM}"/>`;
+    if (opts.sheen) clip += `<path class="sheen" d="M-30 20 L0 20 L-40 200 L-70 200 Z" fill="#fff" opacity=".45"/>`;
     clip += `<ellipse class="dimple" cx="100" cy="110" rx="22" ry="12" fill="url(#${id}-d)" opacity="0"/>`;
     clip += `<rect x="0" y="30" width="200" height="160" fill="url(#${id}-s)"/><rect x="0" y="30" width="200" height="160" fill="url(#${id}-h)"/>`;
 
@@ -389,7 +393,7 @@ const Dumplings = (() => {
       });
       return `<svg class="dumpling-svg" ${attrs.join(' ')} viewBox="-14 -50 328 240" ${label} style="--bd:${bd}s"><defs>${defs}</defs>${body}</svg>`;
     }
-    const p = parts(spec, id);
+    const p = parts(spec, id, { sheen: opts.sheen });
     return `<svg class="dumpling-svg" ${attrs.join(' ')} viewBox="${VB}" ${label} style="--bd:${bd}s${spec.body === 'neon' ? ';--neon:' + spec.color : ''}"><defs>${p.defs}</defs>${p.body}</svg>`;
   }
 
@@ -417,11 +421,11 @@ const Dumplings = (() => {
       <ellipse cx="100" cy="68" rx="78" ry="18" fill="url(#weave)"/>
       <ellipse cx="100" cy="68" rx="78" ry="18" fill="none" stroke="#F6D79C" stroke-width="4"/>
       <ellipse cx="100" cy="68" rx="62" ry="12.5" fill="none" stroke="#C48A3C" stroke-width="2" opacity=".6"/>
-      <path d="M92 86 L92 103 Q100 104.5 108 103 L108 86 Q100 87 92 86 Z" fill="${RED}"/>
+      <g class="ribbon"><path d="M92 86 L92 103 Q100 104.5 108 103 L108 86 Q100 87 92 86 Z" fill="${RED}"/>
       <path d="M93 50.5 L93 85.5 Q100 86.6 107 85.5 L107 50.5 Q100 49.6 93 50.5 Z" fill="${RED}" opacity=".95"/>
       <path d="M28 66 Q100 82 172 66" stroke="${RED}" stroke-width="7" fill="none" opacity=".95"/>
       <path d="M100 64 C 84 48, 70 54, 74 64 C 77 72, 90 70, 100 64 Z M100 64 C 116 48, 130 54, 126 64 C 123 72, 110 70, 100 64 Z" fill="${RED}" stroke="#B42F2A" stroke-width="2"/>
-      <circle cx="100" cy="64" r="6" fill="#B42F2A"/>`;
+      <circle cx="100" cy="64" r="6" fill="#B42F2A"/></g>`;
   }
   function steamerClosed(tag) {
     return `<svg class="steamer-svg" viewBox="0 -34 200 204" aria-hidden="true">${steamerFront(tag)}${steamerLid()}</svg>`;
@@ -430,6 +434,76 @@ const Dumplings = (() => {
     const trio = spec.size === 'trio';
     const inner = svg(spec).replace('<svg ', trio ? '<svg x="6" y="-20" width="188" height="138" ' : '<svg x="34" y="-28" width="132" height="139" ');
     return `<svg class="steamer-svg" viewBox="0 -34 200 204" aria-hidden="true">${steamerBack()}${inner}${steamerFront(tag)}</svg>`;
+  }
+
+  function christmasTile(locked) {
+    return `<svg class="steamer-svg" viewBox="0 -34 200 204" aria-hidden="true">
+      <rect x="90" y="128" width="20" height="22" rx="3" fill="#7A4B22"/>
+      <path d="M100 10 L150 70 L126 70 L162 112 L136 112 L172 142 L28 142 L64 112 L38 112 L74 70 L50 70 Z" fill="${GREEN}" stroke="#1E7A42" stroke-width="3" stroke-linejoin="round"/>
+      <path d="M62 104 Q100 120 140 100 M54 134 Q100 146 150 128" stroke="${GOLD}" stroke-width="3" fill="none" stroke-dasharray="2 7" stroke-linecap="round"/>
+      <circle cx="84" cy="62" r="6" fill="${RED}"/><circle cx="116" cy="84" r="6" fill="#4FB3FF"/><circle cx="76" cy="100" r="6" fill="${GOLD}"/><circle cx="128" cy="122" r="6" fill="${RED}"/><circle cx="66" cy="130" r="6" fill="#FF9AD5"/><circle cx="104" cy="110" r="6" fill="${GOLD}"/>
+      <path d="${star5(100, 4, 20, 9)}" fill="${GOLD}" stroke="#C9921C" stroke-width="3" stroke-linejoin="round"/>
+      <rect x="36" y="138" width="40" height="30" rx="4" fill="${RED}"/><rect x="52" y="138" width="8" height="30" fill="${GOLD}"/>
+      <rect x="124" y="142" width="40" height="26" rx="4" fill="#4FB3FF"/><rect x="140" y="142" width="8" height="26" fill="${CREAM}"/>
+      <circle cx="100" cy="148" r="19" fill="#FFF4E6" stroke="${RED}" stroke-width="3.5"/>
+      <text x="100" y="156" text-anchor="middle" font-family="Fredoka, ui-rounded, system-ui, sans-serif" font-weight="700" font-size="22" fill="#8A2420">25</text>
+    </svg>`;
+  }
+
+  /* ---------- dumpling fact cards (every few days) ---------- */
+  const FACTS = {
+    1:  { pic: 'basket', text: 'Real dumplings cook in baskets made of bamboo. Hot steam from boiling water puffs the dough up soft and squishy.' },
+    4:  { pic: 'filling', text: 'A dumpling is soft dough wrapped around a yummy filling, like meat or veggies.' },
+    7:  { pic: 'pleats', text: 'The swirly folds on top are pinched by hand to close the dumpling up tight.' },
+    10: { pic: 'stack', text: 'Bamboo baskets stack up like a tower, so lots of dumplings can cook at once.' },
+    13: { pic: 'bao', text: 'A soft, round dumpling bun is called a bao. You say it like "bow," and it rhymes with "wow!"' },
+    16: { pic: 'newyear', text: 'In China, lots of families make dumplings together to celebrate the New Year.' },
+    19: { pic: 'world', text: 'Lots of places have their own dumplings, like pierogi in Poland, gyoza in Japan, and momos in Nepal.' },
+    22: { pic: 'sweet', text: 'Some dumplings are a sweet treat, filled with creamy custard or sweet red beans.' },
+  };
+  function nest(svgStr, x, y, w, h) { return svgStr.replace('<svg ', `<svg x="${x}" y="${y}" width="${w}" height="${h}" `); }
+  function halfBun(fill, bits) {
+    return `<path d="M30 130 C 30 60, 210 60, 210 130 Z" fill="#FFF1DE" stroke="#E6CDAA" stroke-width="3"/>
+      <path d="M58 130 C 60 88, 180 88, 182 130 Z" fill="${fill}"/>
+      ${bits}
+      <path d="M30 130 L210 130" stroke="#E6CDAA" stroke-width="3"/>
+      <path d="M80 78 Q100 70 120 74" stroke="#fff" stroke-width="5" stroke-linecap="round" fill="none" opacity=".8"/>`;
+  }
+  function crescent(x, y, col, s) {
+    let crimp = '';
+    for (let i = 0; i <= 8; i++) { const a = Math.PI + i * Math.PI / 8; crimp += `<circle cx="${(x + Math.cos(a) * 34 * s).toFixed(1)}" cy="${(y + Math.sin(a) * 28 * s).toFixed(1)}" r="${(4.5 * s).toFixed(1)}" fill="${shade(col, -0.08)}"/>`; }
+    return `<g>${crimp}<path d="M${x - 34 * s} ${y} A ${34 * s} ${28 * s} 0 0 1 ${x + 34 * s} ${y} Z" fill="${col}"/><circle cx="${x - 9 * s}" cy="${y - 9 * s}" r="${2.6 * s}" fill="${INK}"/><circle cx="${x + 9 * s}" cy="${y - 9 * s}" r="${2.6 * s}" fill="${INK}"/><path d="M${x - 5 * s} ${y - 3 * s} Q${x} ${y + 1 * s} ${x + 5 * s} ${y - 3 * s}" stroke="${INK}" stroke-width="${2 * s}" fill="none" stroke-linecap="round"/></g>`;
+  }
+  function factPic(kind) {
+    const cream = { body: 'solid', color: '#FFF1DE', face: 'happy' };
+    let inner = '';
+    switch (kind) {
+      case 'basket':
+        inner = `<path d="M60 150 Q 70 158 120 158 Q 170 158 180 150 L184 132 L56 132 Z" fill="#6C7A89"/><rect x="46" y="124" width="148" height="12" rx="6" fill="#8B9AA9"/>
+          <path d="M70 146 q8 -6 16 0 t16 0 t16 0 t16 0 t16 0 t16 0" stroke="#AFDAF5" stroke-width="3" fill="none"/>
+          ${nest(steamerOpen(null, cream), 52, -8, 136, 139)}
+          <circle cx="86" cy="12" r="12" fill="#fff" opacity=".7"/><circle cx="104" cy="2" r="9" fill="#fff" opacity=".55"/><circle cx="152" cy="14" r="11" fill="#fff" opacity=".6"/>`;
+        break;
+      case 'filling': inner = halfBun('#B5653A', '<circle cx="96" cy="112" r="6" fill="#5FAE4E"/><circle cx="132" cy="104" r="5" fill="#5FAE4E"/><circle cx="114" cy="120" r="4" fill="#E0874A"/><circle cx="148" cy="118" r="5" fill="#5FAE4E"/>'); break;
+      case 'sweet': inner = halfBun('#FFD45C', '<path d="M80 120 Q100 108 118 118 Q140 106 160 120" stroke="#fff" stroke-width="4" fill="none" opacity=".6" stroke-linecap="round"/>'); break;
+      case 'pleats': inner = nest(svg(cream, { blinkDelay: 99 }), 50, -6, 140, 147); break;
+      case 'bao': inner = nest(svg({ body: 'solid', color: '#FBF6EF', face: 'joy' }, { blinkDelay: 99 }), 50, -6, 140, 147); break;
+      case 'stack':
+        inner = `<g transform="translate(46 -20) scale(.74)"><g transform="translate(0 112)">${steamerFront(null)}</g><g transform="translate(0 56)">${steamerFront(null)}</g>${steamerFront(null)}${steamerLid()}</g>`;
+        break;
+      case 'newyear':
+        inner = `${nest(svg({ body: 'solid', color: '#FFF1DE', face: 'joy' }, { blinkDelay: 99 }), 22, 40, 90, 95)}${nest(svg({ body: 'solid', color: '#FFE9C7', face: 'happy' }, { blinkDelay: 99 }), 92, 52, 76, 80)}
+          <path d="M196 6 L196 22" stroke="#C9921C" stroke-width="3"/><rect x="180" y="20" width="32" height="8" rx="3" fill="${GOLD}"/>
+          <ellipse cx="196" cy="54" rx="30" ry="28" fill="${RED}"/><path d="M196 26 Q178 54 196 82 M196 26 Q214 54 196 82" stroke="#B42F2A" stroke-width="2.5" fill="none"/>
+          <rect x="180" y="80" width="32" height="8" rx="3" fill="${GOLD}"/><path d="M190 88 L190 110 M196 88 L196 114 M202 88 L202 110" stroke="${GOLD}" stroke-width="3" stroke-linecap="round"/>`;
+        break;
+      case 'world':
+        inner = crescent(62, 112, '#FFE9C7', 1.1) + crescent(150, 112, '#FFF1DE', 1.1) + nest(svg({ body: 'solid', color: '#FBF6EF', face: 'happy' }, { blinkDelay: 99 }), 160, 50, 68, 72) +
+          `<path d="M18 128 L222 128" stroke="rgba(255,255,255,.25)" stroke-width="4" stroke-linecap="round"/>`;
+        break;
+      default: inner = '';
+    }
+    return `<svg class="fact-svg" viewBox="0 0 240 160" aria-hidden="true">${inner}</svg>`;
   }
 
   function sharedDefs() {
@@ -462,7 +536,7 @@ const Dumplings = (() => {
     earmuffs: ['Muffin', 'Snowbun'], beanie: ['Beanie', 'Skater'], bell: ['Jingle', 'Ding-Dong'], candycane: ['Cane', 'Candy'],
     marshmallows: ['Cocoa', 'Marshmallow'], crown: ['King', 'Queen', 'Royal'], snowflake: ['Flake', 'Frost'],
   };
-  const GENERIC = ['Puff', 'Bun', 'Bao', 'Squish', 'Nugget', 'Pillow', 'Wobble', 'Noodle', 'Pudding', 'Dumpling', 'Mochi', 'Bonk', 'Biscuit', 'Gumdrop'];
+  const GENERIC = ['Puff', 'Bun', 'Squish', 'Nugget', 'Pillow', 'Wobble', 'Noodle', 'Pudding', 'Dumpling', 'Bonk', 'Biscuit', 'Gumdrop'];
   const pick = a => a[Math.floor(Math.random() * a.length)];
 
   function makeName(spec) {
@@ -486,7 +560,7 @@ const Dumplings = (() => {
 
   return {
     TIERS, SIZES, ADVENT, DOUGH, SPECIALS, FACES, TOPPERS, EXTRAS,
-    svg, steamerClosed, steamerOpen, steamerBack, steamerFront, steamerLid, STEAMER_VB, sharedDefs,
+    svg, steamerClosed, christmasTile, FACTS, factPic, steamerOpen, steamerBack, steamerFront, steamerLid, STEAMER_VB, sharedDefs,
     makeName, kitchenTier, baseColor, shade, star5, star4,
   };
 })();

@@ -45,7 +45,7 @@
         <div class="parade" id="parade" hidden></div>
         <p class="today-note" id="todayNote"></p>
         <div class="home-actions">
-          <a class="btn btn-red big" id="openBtn" href="#calendar"><span class="btn-pic" id="openPic"></span>Open the steamers</a>
+          <a class="btn btn-red big" id="openBtn" href="#calendar"><span class="btn-pic" id="openPic"></span>December dumplings</a>
           <a class="btn btn-dough" href="#kitchen"><span class="btn-pic" id="kitchenPic"></span>Dumpling Kitchen</a>
           <a class="btn btn-dough" href="#shelf"><span class="btn-pic" id="shelfPic"></span>My dumplings</a>
         </div>
@@ -54,13 +54,13 @@
   </section>
 
   <!-- CALENDAR -->
-  <section class="view" id="view-calendar" aria-label="Advent steamers">
+  <section class="view" id="view-calendar" aria-label="December dumplings">
     <header class="topbar">
       <a class="round-btn" href="#home" aria-label="Home" data-icon="home"></a>
-      <h2>December steamers</h2>
+      <h2>December dumplings</h2>
       <button class="round-btn sound-btn" aria-label="Sound on or off"></button>
     </header>
-    <p class="cal-note" id="calNote"></p>
+    <div class="cal-head"><div class="cal-date" id="calDate" aria-hidden="true"></div><p class="cal-note" id="calNote"></p></div>
     <div class="cal-grid" id="calGrid"></div>
   </section>
 
@@ -92,7 +92,7 @@
       <button class="round-btn sound-btn" aria-label="Sound on or off"></button>
     </header>
     <div class="shelf-scroll">
-      <h3>Advent dumplings <small id="advCount"></small></h3>
+      <h3>December dumplings <small id="advCount"></small></h3>
       <div class="shelf-grid" id="advShelf"></div>
       <h3>Kitchen creations <small id="kitCount"></small></h3>
       <div id="kitShelf"></div>
@@ -114,6 +114,8 @@
     <div class="rise-clip" id="riseClip"><div class="dumpling-box" id="dumplingBox"></div></div>
     <svg class="bs-layer bs-front" id="bsFront" viewBox="0 0 200 170" aria-hidden="true"></svg>
     <svg class="bs-layer bs-lid" id="bsLid" viewBox="0 0 200 170" aria-hidden="true"></svg>
+    <div class="xmas-parade" id="xmasParade"></div>
+    <div class="puzzle" id="puzzle" hidden></div>
     <div class="tap-hint" id="tapHint" hidden></div>
     <div class="tap-meter" id="tapMeter" hidden><span></span><span></span><span></span></div>
   </div>
@@ -132,17 +134,29 @@
     </div>
     <div id="settingsStep" hidden>
       <h3>Grown-up settings</h3>
-      <div class="set-row"><span>Peek mode<small>Opens every steamer now, for testing. Turn off before the kids play.</small></span>
+      <div class="set-row"><span>Math puzzle<small>A picture problem whose answer is the day's number. Solve it to open the dumpling.</small></span>
+        <label class="switch"><input type="checkbox" id="mathToggle" aria-label="Math puzzle"><i></i></label></div>
+      <div class="set-row"><span>Peek mode<small>Opens every day now, for testing. Turn it off before the kids play.</small></span>
         <label class="switch"><input type="checkbox" id="peekToggle" aria-label="Peek mode"><i></i></label></div>
       <div class="set-row"><span>Sounds<small>Squishes, pops, and jingles. No voices.</small></span>
         <label class="switch"><input type="checkbox" id="soundToggle" aria-label="Sounds"><i></i></label></div>
       <div class="set-actions">
-        <button class="btn btn-dough" id="resetAdvent">Close all steamers again</button>
+        <button class="btn btn-dough" id="resetAdvent">Start December over</button>
         <button class="btn btn-dough" id="clearKitchen">Clear kitchen creations</button>
       </div>
-      <p class="fine">Steamers unlock by this tablet's date: day 1 on December 1, and so on. Missed days stay open to catch up. Progress is saved on this device only.</p>
+      <p class="fine">Dumplings unlock by this tablet's date: day 1 on December 1, and so on. Missed days stay open to catch up. Progress is saved on this device only.</p>
     </div>
     <button class="btn btn-red modal-close" id="grownupClose">Done</button>
+  </div>
+</div>
+
+<!-- DUMPLING FACT -->
+<div class="modal" id="factModal" hidden>
+  <div class="modal-card fact-card" role="dialog" aria-modal="true" aria-labelledby="factTitle">
+    <h3 id="factTitle">Dumpling fact</h3>
+    <div class="fact-pic" id="factPic"></div>
+    <p class="fact-text" id="factText"></p>
+    <button class="btn btn-red modal-close" id="factClose">Got it!</button>
   </div>
 </div>
 

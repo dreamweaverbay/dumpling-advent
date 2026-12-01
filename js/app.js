@@ -20,6 +20,9 @@
     dice: `<svg viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="17" height="17" rx="4.5" fill="none" stroke="currentColor" stroke-width="2.4"/><circle cx="8.5" cy="8.5" r="1.7" fill="currentColor"/><circle cx="15.5" cy="15.5" r="1.7" fill="currentColor"/><circle cx="12" cy="12" r="1.7" fill="currentColor"/><circle cx="15.5" cy="8.5" r="1.7" fill="currentColor"/><circle cx="8.5" cy="15.5" r="1.7" fill="currentColor"/></svg>`,
     finger: `<svg viewBox="0 0 24 24" ${st}><path d="M9 12V4.6a1.6 1.6 0 0 1 3.2 0V11"/><path d="M12.2 10.2a1.6 1.6 0 0 1 3.2 0v1.4"/><path d="M15.4 11a1.6 1.6 0 0 1 3.2 0v4.2c0 3.6-2.4 6-5.8 6-2.4 0-3.9-1-5.3-2.9l-2.6-3.6a1.6 1.6 0 0 1 2.5-2L9 14.4"/></svg>`,
     star: `<svg viewBox="0 0 24 24"><path d="${D.star5(12, 12.6, 11, 4.8)}" fill="currentColor"/></svg>`,
+    twinkle: `<svg viewBox="0 0 24 24"><path d="${D.star4(11)}" transform="translate(12 12)" fill="currentColor"/></svg>`,
+    bulb: `<svg viewBox="0 0 24 24" ${st}><path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-3.6 10.8c.7.6 1.1 1.3 1.1 2.2h5c0-.9.4-1.6 1.1-2.2A6 6 0 0 0 12 3z" fill="#FFE27A"/></svg>`,
+    lock: `<svg viewBox="0 0 24 24" ${st}><rect x="5" y="10.5" width="14" height="10" rx="3" fill="currentColor"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/></svg>`,
   };
   $$('[data-icon]').forEach(el => { el.innerHTML = ICONS[el.dataset.icon]; });
   $('#defs').innerHTML = D.sharedDefs();
@@ -27,7 +30,7 @@
   /* ---------- storage ---------- */
   const Store = {
     key: 'dumplingAdvent.v1',
-    data: { opened: [], peek: false, sound: true, creations: [], draft: null },
+    data: { opened: [], peek: false, sound: true, math: true, creations: [], draft: null },
     load() {
       try { const raw = localStorage.getItem(this.key); if (raw) Object.assign(this.data, JSON.parse(raw)); } catch (e) { /* private mode: keep going in memory */ }
     },
@@ -61,7 +64,7 @@
     if (m === 0) return true; // January: everything stays open
     return false;
   }
-  function sleepsToDay(n) { const d = now(); return sleepsBetween(d, new Date(d.getFullYear(), 11, n)); }
+  function sleepsToDay(n) { const d = now(); return sleepsBetween(d, new Date(d.getMonth() === 0 ? d.getFullYear() - 1 : d.getFullYear(), 11, n)); }
   function todayDay() { const d = now(); return d.getMonth() === 11 && d.getDate() <= 24 ? d.getDate() : null; }
 
   /* ---------- sound (made with Web Audio, no files, no voices) ---------- */
@@ -148,6 +151,8 @@
       this.s = 0; this.w = 0; this.wv = 0; this.lean = 0; this.leanTarget = 0;
       this.energy = 0; this.relief = 0; this.t = Math.random() * 10;
       this.dimples = $$('.dimple', root);
+      this.demoT = 1.2; this.demoPress = 0;
+      if (opts.demo) { this.ripple = document.createElement('span'); this.ripple.className = 'belly-ripple'; root.appendChild(this.ripple); }
       this.trio = !!opts.trio;
       this.particles = $$('.gp', root).map(el => {
         const x = +el.dataset.x, y = +el.dataset.y, dx = (x - 100) / 74, dy = (y - 120) / 58;
@@ -164,6 +169,8 @@
       if (this.opts.disabled) return;
       e.preventDefault();
       Sound.resume();
+      this.touched = true; this.demoPress = 0;
+      if (this.ripple) { this.ripple.remove(); this.ripple = null; }
       this.holding = true; this.downAt = performance.now(); this.startX = e.clientX;
       try { this.root.setPointerCapture(e.pointerId); } catch (err) { /* ignore */ }
       Sound.squish(); buzz(12);
@@ -189,7 +196,19 @@
     poke() { this.wv -= 2.6; }
     update(dt) {
       this.t += dt;
-      if (this.holding) {
+      if (this.opts.demo && !this.touched && !this.opts.disabled && !this.holding && !reduceMotion) {
+        this.demoT -= dt;
+        if (this.demoT <= 0) {
+          this.demoT = 3.6; this.demoPress = 0.38;
+          if (this.ripple) { this.ripple.classList.remove('go'); void this.ripple.offsetWidth; this.ripple.classList.add('go'); }
+        }
+      }
+      if (this.demoPress > 0) {
+        this.demoPress -= dt;
+        this.s += (0.55 - this.s) * Math.min(1, dt * 8);
+        this.energy = Math.min(1.2, this.energy + dt * 3);
+        if (this.demoPress <= 0) this.releasing = true;
+      } else if (this.holding) {
         this.s += (0.95 - this.s) * Math.min(1, dt * 5);
         this.energy = Math.min(2.2, this.energy + dt * 4);
       } else {
@@ -228,10 +247,10 @@
   }
 
   function mountSquishy(container, spec, opts = {}) {
-    container.innerHTML = `<div class="squishy"><div class="squish-body">${D.svg(spec, { label: opts.label })}</div></div>`;
+    container.innerHTML = `<div class="squishy"><div class="squish-body">${D.svg(spec, { label: opts.label, sheen: opts.sheen })}</div></div>`;
     return new Squishy(container.firstElementChild, Object.assign({ trio: spec.size === 'trio' }, opts));
   }
-  function hintHTML(text) { return `<div class="squish-hint">${ICONS.finger}${text}</div>`; }
+  function hintHTML(text) { return `<div class="squish-hint">${text}</div>`; }
 
   /* ---------- toast ---------- */
   let toastTimer;
@@ -321,7 +340,7 @@
     if (!mascotSq || !mascotSq.root.isConnected) {
       $('#mascotStack').innerHTML = D.steamerClosed(null);
       const m = $('#mascot');
-      mascotSq = mountSquishy(m, MASCOT, { label: 'A squishy dumpling in a Santa hat', onSquish: () => { const h = $('.squish-hint', m); if (h) h.classList.add('gone'); } });
+      mascotSq = mountSquishy(m, MASCOT, { label: 'A squishy dumpling in a Santa hat', demo: true, onSquish: () => { const h = $('.squish-hint', m); if (h) h.classList.add('gone'); } });
       m.insertAdjacentHTML('beforeend', hintHTML('Squish me!'));
       $('#openPic').innerHTML = D.steamerClosed(null);
       $('#kitchenPic').innerHTML = D.svg({ body: 'solid', color: '#FFB5C8', face: 'happy', topper: 'elf' });
@@ -364,56 +383,73 @@
       const td = todayDay();
       const ready = D.ADVENT.some(a => dayAvailable(a.day) && !Store.isOpened(a.day));
       let note;
-      if (xmas) note = 'Every steamer is open. Squish them all on your shelf!';
-      else if (Store.data.peek) note = 'Peek mode is on, so every steamer is open.';
-      else if (td && !Store.isOpened(td)) note = `Steamer number ${td} is ready to open!`;
-      else if (ready) note = 'Some steamers are still waiting for you.';
-      else if (td) note = 'You opened today\'s steamer. Another one opens after you sleep.';
-      else if (d.getMonth() === 0) note = 'Every steamer is open. Squish them all on your shelf!';
-      else { const s = sleepsToDay(1); note = `The steamers open on December 1. That's ${s} ${s === 1 ? 'sleep' : 'sleeps'} away.`; }
+      if (xmas) note = 'Merry Christmas! Tap the tree on the calendar for your dumpling parade.';
+      else if (Store.data.peek) note = 'Peek mode is on, so every day is open.';
+      else if (td && !Store.isOpened(td)) note = `Dumpling number ${td} is ready to open!`;
+      else if (ready) note = 'Some dumplings are still waiting for you.';
+      else if (td) note = 'You opened today\'s dumpling. Another one is ready after you sleep.';
+      else if (d.getMonth() === 0) note = 'Every dumpling is open. Squish them all on your shelf!';
+      else { const s = sleepsToDay(1); note = `The first dumpling opens on December 1. That's ${s} ${s === 1 ? 'sleep' : 'sleeps'} away.`; }
       $('#todayNote').textContent = note;
       $('#openBtn').classList.toggle('ready', ready);
     }
   }
 
-  /* ---------- calendar ---------- */
-  // Scrambled like a real advent calendar, so finding today's number is part of the fun.
-  const ORDER = [7, 14, 3, 22, 10, 1, 18, 5, 24, 12, 9, 16, 2, 20, 11, 6, 23, 15, 4, 19, 13, 8, 21, 17];
+  /* ---------- calendar: a real December, Sunday to Saturday ---------- */
+  const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  function xmasOpen() { if (Store.data.peek) return true; const d = now(); return (d.getMonth() === 11 && d.getDate() >= 25) || d.getMonth() === 0; }
+  function calYear() { const d = now(); return d.getMonth() === 0 ? d.getFullYear() - 1 : d.getFullYear(); }
   function renderCalendar() {
     const g = $('#calGrid');
-    g.innerHTML = ORDER.map(day => {
+    const d = now(), td = todayDay(), year = calYear();
+    const lead = new Date(year, 11, 1).getDay();
+    const cells = ['S', 'M', 'T', 'W', 'T', 'F', 'S'].map((w, i) => `<span class="wd${i === 0 || i === 6 ? ' weekend' : ''}" aria-hidden="true">${w}</span>`);
+    for (let i = 0; i < lead; i++) cells.push('<span class="cal-blank" aria-hidden="true"></span>');
+    for (let day = 1; day <= 24; day++) {
       const spec = D.ADVENT[day - 1];
-      if (Store.isOpened(day)) return `<button class="tile open" data-day="${day}" aria-label="Day ${day}: ${spec.name}">${D.steamerOpen(day, spec)}</button>`;
-      if (dayAvailable(day)) return `<button class="tile ready" data-day="${day}" aria-label="Day ${day}, ready to open"><span class="wisp"></span><span class="wisp"></span><span class="wisp"></span>${D.steamerClosed(day)}</button>`;
-      return `<button class="tile locked" data-day="${day}" aria-label="Day ${day}, not yet"><span class="badge">${ICONS.moon}</span>${D.steamerClosed(day)}</button>`;
-    }).join('');
-    const d = now(), td = todayDay();
+      const today = day === td ? ' today' : '';
+      if (Store.isOpened(day)) cells.push(`<button class="tile open${today}" data-day="${day}" aria-label="December ${day}: ${spec.name}">${D.steamerOpen(day, spec)}</button>`);
+      else if (dayAvailable(day)) cells.push(`<button class="tile ready${today}" data-day="${day}" aria-label="December ${day}, ready to open"><span class="wisp"></span><span class="wisp"></span><span class="wisp"></span>${D.steamerClosed(day)}</button>`);
+      else cells.push(`<button class="tile locked" data-day="${day}" aria-label="December ${day}, not yet"><span class="badge">${ICONS.moon}</span>${D.steamerClosed(day)}</button>`);
+    }
+    const xo = xmasOpen();
+    cells.push(`<button class="tile xmas ${xo ? 'ready' : 'locked'}${d.getMonth() === 11 && d.getDate() === 25 ? ' today' : ''}" data-day="25" aria-label="Christmas Day">${xo ? '' : `<span class="badge">${ICONS.moon}</span>`}${D.christmasTile()}</button>`);
+    const used = lead + 25;
+    for (let i = used; i < Math.ceil(used / 7) * 7; i++) cells.push('<span class="cal-blank" aria-hidden="true"></span>');
+    g.innerHTML = cells.join('');
+
+    $('#calDate').innerHTML = `<span>${MONTHS[d.getMonth()]}</span><b>${d.getDate()}</b>`;
     let note = '';
-    if (Store.data.peek) note = 'Peek mode is on, so every steamer is open.';
-    else if (td && !Store.isOpened(td)) note = `Find steamer number ${td}!`;
-    else if (td && ORDER.some(n => dayAvailable(n) && !Store.isOpened(n))) note = 'Some steamers you missed are still glowing. Open them anytime!';
-    else if (td) note = 'Come back after you sleep for the next steamer.';
-    else if (d.getMonth() === 11 && d.getDate() >= 25) note = 'Merry Christmas! Every steamer is open.';
-    else if (d.getMonth() !== 0) { const s = sleepsToDay(1); note = `The steamers open on December 1, in ${s} ${s === 1 ? 'sleep' : 'sleeps'}.`; }
+    if (Store.data.peek) note = 'Peek mode is on, so every day is open.';
+    else if (td && !Store.isOpened(td)) note = `Find dumpling number ${td}!`;
+    else if (td && D.ADVENT.some(a => dayAvailable(a.day) && !Store.isOpened(a.day))) note = 'Some dumplings you missed are still glowing. Open them anytime!';
+    else if (td) note = 'Come back after you sleep for the next dumpling.';
+    else if (xo) note = 'Merry Christmas! Tap the tree for your dumpling parade.';
+    else if (d.getMonth() !== 0) { const s = sleepsToDay(1); note = `The first dumpling opens on December 1, in ${s} ${s === 1 ? 'sleep' : 'sleeps'}.`; }
     $('#calNote').textContent = note;
     fitCalendar();
   }
   function fitCalendar() {
     const g = $('#calGrid');
     if (!g.clientHeight) return;
-    const portrait = innerHeight > innerWidth;
-    const cols = innerWidth <= 560 ? 3 : portrait ? 4 : 6;
-    const rows = Math.ceil(24 / cols);
+    const items = g.children.length - 7;
+    const rows = Math.ceil(items / 7);
     const cs = getComputedStyle(g), gap = parseFloat(cs.columnGap) || 12;
-    const w = g.clientWidth - 16, h = g.clientHeight - 24;
-    const tile = Math.max(92, Math.min((w - gap * (cols - 1)) / cols, (h - gap * (rows - 1)) / rows / 1.02));
-    g.style.gridTemplateColumns = `repeat(${cols}, ${Math.floor(tile)}px)`;
+    const w = g.clientWidth - 16, h = g.clientHeight - 24 - 30;
+    const tile = Math.max(44, Math.min((w - gap * 6) / 7, (h - gap * rows) / rows / 1.02, 190));
+    g.style.gridTemplateColumns = `repeat(7, ${Math.floor(tile)}px)`;
   }
   addEventListener('resize', () => { if (current === 'calendar') fitCalendar(); });
   $('#calGrid').addEventListener('click', e => {
     const tile = e.target.closest('.tile'); if (!tile) return;
-    const day = +tile.dataset.day, spec = D.ADVENT[day - 1];
+    const day = +tile.dataset.day;
     Sound.resume();
+    if (day === 25) {
+      if (tile.classList.contains('ready')) { Sound.tap(); Stage.openChristmas(); }
+      else lockedNudge(tile, 25);
+      return;
+    }
+    const spec = D.ADVENT[day - 1];
     if (tile.classList.contains('open')) { Sound.tap(); Stage.open({ mode: 'view', spec, day, name: spec.name, tier: spec.tier }); return; }
     if (tile.classList.contains('ready')) { Sound.tap(); Stage.open({ mode: 'advent', spec, day, name: spec.name, tier: spec.tier }); return; }
     lockedNudge(tile, day);
@@ -438,7 +474,7 @@
       this.o = o; this.token++; this.taps = 0; this.saved = false;
       this.el.classList.add('open'); this.el.classList.remove('lights-off');
       $('#lightsBtn').hidden = o.spec.body !== 'glow'; $('#lightsBtn').classList.remove('on');
-      $('#stageDay').textContent = o.day ? `December ${o.day}` : (o.mode === 'kitchen' ? 'Kitchen steamer' : 'My dumpling');
+      $('#stageDay').textContent = o.day ? `December ${o.day}` : (o.mode === 'kitchen' ? 'Dumpling Kitchen' : 'My dumpling');
       this.back.innerHTML = D.steamerBack();
       this.front.innerHTML = D.steamerFront(o.day || null);
       this.lid.innerHTML = D.steamerLid();
@@ -446,15 +482,47 @@
       this.lid.style.display = '';
       this.rays.classList.remove('show');
       this.info.innerHTML = ''; this.info.classList.remove('reveal');
+      this.scene.classList.remove('xmas', 'puzzling');
+      $('#puzzle').hidden = true; $('#xmasParade').innerHTML = '';
       $$('.puff', this.scene).forEach(p => p.remove());
-      this.sq = mountSquishy(this.box, o.spec, { label: o.name, disabled: true, onSquish: () => { const h = $('.squish-hint', this.box); if (h) h.classList.add('gone'); } });
+      this.sq = mountSquishy(this.box, o.spec, { label: o.name, disabled: true, demo: true, sheen: o.tier !== 'common',
+        onSquish: () => { const h = $('.squish-hint', this.box); if (h) h.classList.add('gone'); } });
       this.layout();
       if (o.mode === 'view') this.finalState(false);
+      else if (o.mode === 'advent' && Store.data.math !== false) this.puzzlePhase();
       else this.tapPhase();
+    },
+    openChristmas() {
+      this.token++; this.phase = 'done';
+      this.o = { mode: 'christmas', spec: { body: 'solid' }, name: 'Merry Christmas!', tier: 'legendary' };
+      this.el.classList.add('open'); this.el.classList.remove('lights-off');
+      $('#lightsBtn').hidden = true;
+      $('#stageDay').textContent = 'December 25';
+      this.hint.hidden = true; this.meter.hidden = true; $('#puzzle').hidden = true;
+      this.box.innerHTML = '';
+      this.scene.classList.remove('puzzling', 'tappable'); this.scene.classList.add('xmas');
+      const found = D.ADVENT.filter(a => Store.isOpened(a.day));
+      const par = $('#xmasParade');
+      const W = this.scene.clientWidth, H = this.scene.clientHeight;
+      const n = Math.max(1, found.length);
+      const cols = Math.ceil(Math.sqrt(n * W / H * 1.1));
+      const pw = Math.floor(Math.min(150, W * 0.94 / cols - 10, H / Math.ceil(n / cols) / 1.15));
+      par.style.setProperty('--pw', pw + 'px');
+      par.innerHTML = found.length ? found.map(() => '<div></div>').join('') : '<p>Open some December dumplings to fill your Christmas parade!</p>';
+      found.forEach((a, i) => { const el = par.children[i]; mountSquishy(el, a, { label: a.name }); el.firstElementChild.style.animationDelay = (i * 0.09).toFixed(2) + 's'; });
+      this.rays.style.setProperty('--ray', 'rgba(255,211,110,.22)'); this.rays.classList.add('show');
+      Object.assign(this.rays.style, { top: '50%' });
+      this.info.innerHTML = `<h2 class="info-name">Merry Christmas!</h2><div class="info-line">${found.length} of 24 dumplings found</div>`;
+      this.info.classList.add('reveal');
+      const sr = this.el.getBoundingClientRect();
+      Confetti.burst(sr.width / 2, sr.height * 0.4, 160, ['#FFFFFF', '#FFD36E', '#E2463F', '#2FA35B', '#9AD2FF']);
+      Sound.chime(5); Sound.jingle();
     },
     close() {
       this.token++; this.phase = 'idle';
       this.el.classList.remove('open', 'lights-off');
+      this.scene.classList.remove('xmas', 'puzzling');
+      $('#puzzle').hidden = true; $('#xmasParade').innerHTML = '';
       this.box.innerHTML = '';
       Confetti.parts = [];
       route();
@@ -484,7 +552,7 @@
       this.clip.style.clipPath = this.clip.style.webkitClipPath = `inset(0 0 ${this.g.H - this.g.rimY}px 0)`;
       this.box.style.transform = `translateY(${this.g.startOff}px)`;
       this.box.style.visibility = 'hidden';
-      this.hint.hidden = false; this.hint.innerHTML = `${ICONS.finger}Tap the steamer 3 times`;
+      this.hint.hidden = false; this.hint.textContent = 'Tap 3 times to open!';
       this.meter.hidden = false; $$('span', this.meter).forEach(s => s.classList.remove('on'));
       this.scene.classList.add('tappable');
       this.info.innerHTML = '';
@@ -567,32 +635,161 @@
       this.sq.opts.disabled = false;
       if (!$('.squish-hint', this.box)) this.box.insertAdjacentHTML('beforeend', hintHTML('Squish me!'));
       const tier = D.TIERS[o.tier];
+      if (tier.stars >= 2 && !$('.halo', this.box)) {
+        this.box.insertAdjacentHTML('afterbegin', `<div class="halo" style="--hc:${o.tier === 'legendary' ? '#FFE27A' : tier.color}">${('<span>' + ICONS.twinkle + '</span>').repeat(6)}</div>`);
+      }
       this.rays.style.setProperty('--ray', hexA(tier.color, tier.stars >= 3 ? 0.28 : 0.14));
       this.rays.classList.add('show');
       this.renderInfo();
       if (celebrate) {
         this.info.classList.add('reveal');
         const r = this.box.getBoundingClientRect(), sr = this.el.getBoundingClientRect();
-        const colors = ['#FFFFFF', '#FFD36E', '#E2463F', '#9BE59B', tier.color, D.baseColor(o.spec)];
+        const colors = o.tier === 'legendary' ? ['#FFD36E', '#FFE9A0', '#FFFFFF', '#F5B921', '#FFD36E'] : ['#FFFFFF', '#FFD36E', '#E2463F', '#9BE59B', tier.color, D.baseColor(o.spec)];
         Confetti.burst(r.left - sr.left + r.width / 2, r.top - sr.top + r.height * 0.4, 50 + tier.stars * 30, colors);
         Sound.chime(tier.stars);
-        if (tier.stars >= 2) Sound.jingle();
+        if (tier.stars >= 2) { Sound.jingle(); if (tier.stars >= 4) setTimeout(() => Sound.chime(tier.stars), 650); }
         buzz([20, 40, 20]);
         if (o.mode === 'advent') Store.open(o.day);
       }
     },
     renderInfo() {
       const o = this.o, tier = D.TIERS[o.tier];
-      const size = o.spec.size === 'trio' ? D.SIZES.trio.about : D.SIZES[o.spec.size || 'regular'].about;
-      const chip = `<span class="tier-chip" style="--tc:${tier.color}">${ICONS.star.repeat(tier.stars)}<span>${tier.label}</span></span>`;
-      let html = `<h2 class="info-name"><span id="infoName">${o.name}</span>${o.mode === 'kitchen' ? `<button class="round-btn reroll" id="reroll" aria-label="New name">${ICONS.dice}</button>` : ''}</h2>
-        <div class="info-line">${chip}<span>${size}</span></div>`;
+      const banner = tier.stars >= 2 ? `<div class="rare-banner${o.tier === 'legendary' ? ' legendary' : ''}" style="--tc:${tier.color}">${ICONS.star.repeat(tier.stars)}<span>${tier.label}!</span></div>` : '';
+      let html = `${banner}<h2 class="info-name"><span id="infoName">${o.name}</span>${o.mode === 'kitchen' ? `<button class="round-btn reroll" id="reroll" aria-label="New name">${ICONS.dice}</button>` : ''}</h2>`;
       if (o.mode === 'kitchen') {
         html += `<div class="info-actions"><button class="btn btn-gold" id="saveCreation">Save to my shelf</button><button class="btn btn-dough" id="makeAnother">Make another</button></div>`;
+      } else if (o.day && D.FACTS[o.day]) {
+        html += `<div class="info-actions"><button class="btn btn-dough fact-btn" id="factBtn">${ICONS.bulb}Dumpling fact!</button></div>`;
       }
       this.info.innerHTML = html;
     },
+
+    /* picture math: the answer is the day's number */
+    puzzlePhase() {
+      this.phase = 'puzzle';
+      const o = this.o, pz = makePuzzle(o.day);
+      this.pz = pz; this.counted = 0;
+      this.scene.classList.add('puzzling');
+      this.hint.hidden = true; this.meter.hidden = true;
+      this.box.style.visibility = 'hidden';
+      const el = $('#puzzle');
+      const colors = ['#FFB5C8', '#AFDAF5', '#B5EBC8'];
+      let visual = '', units = [], rows = 1;
+      if (pz.type === 'sub') {
+        const tray = pz.total > 10;
+        visual = pzGroup(pz.total, '#D9C2FF', { tray, cross: pz.minus });
+        if (tray) for (let t = 0; t < Math.ceil(pz.total / 10); t++) units.push(5.6);
+        else units.push(Math.min(5, pz.total) + 0.6);
+        rows = tray ? 2 : Math.ceil(pz.total / 5);
+      } else {
+        const big = pz.n > 10;
+        visual = pz.parts.map((p, i) => (i ? '<div class="pz-pair"><span class="pz-plus" aria-hidden="true">+</span>' : '<div class="pz-pair">') + pzGroup(p, colors[i % 3], { tray: big }) + '</div>').join('');
+        pz.parts.forEach((p, i) => { if (i) units.push(1.1); units.push(big ? 5.6 : Math.min(5, p) + 0.6); rows = Math.max(rows, big ? 2 : Math.ceil(p / 5)); });
+      }
+      const W = this.scene.clientWidth, H = this.scene.clientHeight;
+      const sum = a => a.reduce((x, y) => x + y, 0);
+      const one = Math.min(W * 0.92 / (sum(units) * 1.2), H * 0.42 / (rows * 1.32));
+      let size = one, maxW = '';
+      if (units.length > 1) {
+        const half = Math.ceil(units.length / 2);
+        const line = Math.max(sum(units.slice(0, half)), sum(units.slice(half)));
+        const two = Math.min(W * 0.92 / (line * 1.2), H * 0.5 / (rows * 2 * 1.32 + 0.8));
+        if (two > one * 1.15) { size = two; maxW = Math.ceil(line * two * 1.2 + 30) + 'px'; }
+      }
+      size = clamp(size, 30, 86);
+      el.style.setProperty('--pz', Math.floor(size) + 'px');
+      const choices = pzChoices(pz.n);
+      el.innerHTML = `<div class="pz-eq">${ICONS.lock.replace('<svg ', '<svg class="lock" ')}<span>${pz.text}</span></div>
+        <div class="pz-visual" style="max-width:${maxW || '100%'}">${visual}</div>
+        <div class="pz-help">Tap the dumplings to count them.</div>
+        <div class="pz-choices">${choices.map(c => `<button class="pz-choice" data-v="${c}">${c}</button>`).join('')}</div>`;
+      el.hidden = false;
+      el.getAnimations().forEach(a => a.cancel());
+      el.animate([{ opacity: 0, transform: 'scale(.92)' }, { opacity: 1, transform: 'none' }], { duration: 350, easing: 'ease-out' });
+    },
+    pzTap(btn) {
+      if (btn.classList.contains('crossed')) { Sound.bonk(); btn.classList.remove('squish'); void btn.offsetWidth; btn.classList.add('squish'); return; }
+      btn.classList.remove('squish'); void btn.offsetWidth; btn.classList.add('squish');
+      if (!btn.classList.contains('counted')) {
+        this.counted++;
+        btn.classList.add('counted');
+        btn.insertAdjacentHTML('beforeend', `<b class="pz-num">${this.counted}</b>`);
+        Sound.tone('triangle', 420 + Math.min(this.counted, 24) * 28, 380 + Math.min(this.counted, 24) * 28, 0.12, 0.12);
+      } else Sound.squish();
+      buzz(8);
+    },
+    async pzAnswer(btn) {
+      if (this.phase !== 'puzzle' || btn.classList.contains('wrong')) return;
+      if (+btn.dataset.v !== this.pz.n) { btn.classList.add('wrong'); Sound.bonk(); buzz(30); return; }
+      this.phase = 'unlocking';
+      const tk = this.token;
+      btn.classList.add('right'); Sound.chime(3); buzz([15, 30, 15]);
+      await wait(650);
+      if (tk !== this.token) return;
+      const el = $('#puzzle');
+      await el.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'scale(.85) translateY(30px)' }], { duration: 320, easing: 'ease-in', fill: 'forwards' }).finished;
+      if (tk !== this.token) return;
+      el.hidden = true; el.getAnimations().forEach(a => a.cancel());
+      this.scene.classList.remove('puzzling');
+      [this.back, this.front, this.lid].forEach(l => l.animate([{ transform: 'scale(.4)', opacity: 0 }, { transform: 'scale(1.08,.94)', opacity: 1, offset: 0.7 }, { transform: 'none', opacity: 1 }], { duration: 480, easing: 'cubic-bezier(.3,.8,.3,1.3)' }));
+      Sound.boing();
+      await wait(650);
+      if (tk !== this.token) return;
+      const rib = $('.ribbon', this.lid);
+      if (rib) {
+        rib.style.transformBox = 'fill-box'; rib.style.transformOrigin = 'center';
+        Sound.tone('sine', 300, 1200, 0.35, 0.14);
+        await rib.animate([{ transform: 'translateY(0) scale(1)', opacity: 1 }, { transform: 'translateY(-18px) scale(1.15)', opacity: 1, offset: 0.4 }, { transform: 'translateY(-60px) scale(.6)', opacity: 0 }], { duration: 650, easing: 'ease-in', fill: 'forwards' }).finished;
+        if (tk !== this.token) return;
+      }
+      this.tapPhase();
+    },
   };
+
+  function makePuzzle(n) {
+    const r = seededRand(n * 7919 + calYear());
+    if (n === 1) return { type: 'count', parts: [1], n, text: 'How many?' };
+    if (n % 3 === 0) { const b = 1 + Math.floor(r() * 3); return { type: 'sub', total: n + b, minus: b, n, text: `${n + b} \u2212 ${b} = ?` }; }
+    let parts;
+    if (n <= 10) { const a = 1 + Math.floor(r() * (n - 1)); parts = [a, n - a]; }
+    else if (n < 20) parts = [10, n - 10];
+    else parts = n === 20 ? [10, 10] : [10, 10, n - 20];
+    return { type: 'add', parts, n, text: parts.join(' + ') + ' = ?' };
+  }
+  function seededRand(seed) {
+    let a = seed >>> 0;
+    return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+  }
+  function pzChoices(n) {
+    const near = [n - 2, n - 1, n + 1, n + 2, n + 3].filter(v => v > 0 && v !== n);
+    const pick = [];
+    while (pick.length < 2) { const v = near[Math.floor(Math.random() * near.length)]; if (!pick.includes(v)) pick.push(v); }
+    const all = [n, ...pick];
+    for (let i = all.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [all[i], all[j]] = [all[j], all[i]]; }
+    return all;
+  }
+  const pzSvgCache = {};
+  function pzDumpling(color) { return pzSvgCache[color] || (pzSvgCache[color] = D.svg({ body: 'solid', color, face: 'happy' }, { blinkDelay: 99 })); }
+  function pzGroup(count, color, opts = {}) {
+    const cells = [];
+    const slots = opts.tray ? Math.max(10, Math.ceil(count / 10) * 10) : count;
+    for (let i = 0; i < slots; i++) {
+      if (i < count) {
+        const crossed = opts.cross && i >= count - opts.cross;
+        cells.push(`<button class="pz-d${crossed ? ' crossed' : ''}" type="button" aria-label="${crossed ? 'Taken away' : 'Dumpling'}">${pzDumpling(color)}</button>`);
+      } else cells.push('<span class="pz-slot" aria-hidden="true"></span>');
+    }
+    if (opts.tray) {
+      let html = '';
+      for (let t = 0; t < cells.length; t += 10) html += `<div class="pz-tray">${cells.slice(t, t + 10).join('')}</div>`;
+      return `<div class="pz-group">${html}</div>`;
+    }
+    return `<div class="pz-group loose" style="--cols:${Math.min(5, count)}">${cells.join('')}</div>`;
+  }
+  $('#puzzle').addEventListener('click', e => {
+    const d = e.target.closest('.pz-d'); if (d) { Stage.pzTap(d); return; }
+    const c = e.target.closest('.pz-choice'); if (c) Stage.pzAnswer(c);
+  });
   function hexA(hex, a) { const h = hex.replace('#', ''); return `rgba(${parseInt(h.substr(0, 2), 16)},${parseInt(h.substr(2, 2), 16)},${parseInt(h.substr(4, 2), 16)},${a})`; }
 
   $('#scene').addEventListener('pointerdown', e => {
@@ -620,11 +817,18 @@
       Sound.chime(2); toast(`${o.name} is on your shelf`);
     } else if (e.target.closest('#makeAnother')) {
       Sound.tap(); Stage.close();
+    } else if (e.target.closest('#factBtn')) {
+      const f = D.FACTS[o.day]; if (!f) return;
+      $('#factPic').innerHTML = D.factPic(f.pic);
+      $('#factText').textContent = f.text;
+      $('#factModal').hidden = false; Sound.chime(1);
     }
   });
   addEventListener('resize', () => {
     if (!Stage.el.classList.contains('open')) return;
+    if (Stage.o && Stage.o.mode === 'christmas') return;
     if (Stage.phase === 'done') { Stage.layout(); Stage.finalState(false); }
+    else if (Stage.phase === 'puzzle') Stage.layout();
     else if (Stage.phase === 'tap') { Stage.layout(); Stage.tapPhase(); $$('span', Stage.meter).forEach((s, i) => s.classList.toggle('on', i < Stage.taps)); }
   });
 
@@ -739,22 +943,26 @@
     showSettings() {
       $('#gateStep').hidden = true; $('#settingsStep').hidden = false;
       $('#peekToggle').checked = Store.data.peek;
+      $('#mathToggle').checked = Store.data.math !== false;
       $('#soundToggle').checked = Store.data.sound;
-      $('#resetAdvent').textContent = 'Close all steamers again'; delete $('#resetAdvent').dataset.armed;
+      $('#resetAdvent').textContent = 'Start December over'; delete $('#resetAdvent').dataset.armed;
       $('#clearKitchen').textContent = 'Clear kitchen creations'; delete $('#clearKitchen').dataset.armed;
     },
   };
   $('#keypad').innerHTML = ['1', '2', '3', '4', '5', '6', '7', '8', '9', 'C', '0', 'OK'].map(k => `<button data-k="${k}" class="${k === 'OK' ? 'ok' : ''}" aria-label="${k === 'C' ? 'Clear' : k}">${k}</button>`).join('');
   $('#keypad').addEventListener('click', e => { const b = e.target.closest('button'); if (b) Gate.key(b.dataset.k); });
+  $('#factClose').addEventListener('click', () => { $('#factModal').hidden = true; Sound.tap(); });
+  $('#factModal').addEventListener('click', e => { if (e.target.id === 'factModal') $('#factModal').hidden = true; });
   $('#grownupBtn').addEventListener('click', () => { Sound.tap(); Gate.open(); });
   $('#grownupClose').addEventListener('click', () => { $('#grownup').hidden = true; route(); });
   $('#peekToggle').addEventListener('change', e => { Store.data.peek = e.target.checked; Store.save(); toast(Store.data.peek ? 'Peek mode on' : 'Peek mode off'); });
+  $('#mathToggle').addEventListener('change', e => { Store.data.math = e.target.checked; Store.save(); toast(Store.data.math ? 'Math puzzle on' : 'Math puzzle off'); });
   $('#soundToggle').addEventListener('change', e => { Store.data.sound = e.target.checked; Store.save(); syncSoundButtons(); });
   function armed(btn, confirmText, fn) {
     if (btn.dataset.armed) { fn(); delete btn.dataset.armed; return; }
     btn.dataset.armed = '1'; btn.textContent = confirmText;
   }
-  $('#resetAdvent').addEventListener('click', e => armed(e.currentTarget, 'Tap again to close them all', () => { Store.data.opened = []; Store.save(); e.currentTarget.textContent = 'All steamers closed'; toast('All steamers are closed again'); }));
+  $('#resetAdvent').addEventListener('click', e => armed(e.currentTarget, 'Tap again to start over', () => { Store.data.opened = []; Store.save(); e.currentTarget.textContent = 'December starts fresh'; toast('Every dumpling is closed again'); }));
   $('#clearKitchen').addEventListener('click', e => armed(e.currentTarget, 'Tap again to clear them', () => { Store.data.creations = []; Store.save(); e.currentTarget.textContent = 'Kitchen shelf cleared'; toast('Kitchen creations cleared'); }));
 
   /* ---------- go ---------- */
