@@ -454,3 +454,6 @@ button { cursor: pointer; }
 /* while the reveal screen is open, toasts drop in from the top so they never cover its buttons */
 .stage.open ~ .toast { bottom: auto; top: max(84px, env(safe-area-inset-top)); transform: translate(-50%, -220%); }
 .stage.open ~ .toast.show { transform: translate(-50%, 0); }
+
+.rename-btn { font-size: clamp(17px, 1.9vw, 20px); padding: 10px 18px; }
+.rename-btn svg { width: 26px; height: 26px; }

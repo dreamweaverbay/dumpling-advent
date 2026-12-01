@@ -30,7 +30,7 @@
   /* ---------- storage ---------- */
   const Store = {
     key: 'dumplingAdvent.v1',
-    data: { opened: [], peek: false, sound: true, math: true, creations: [], draft: null },
+    data: { opened: [], peek: false, sound: true, math: true, creations: [] },
     load() {
       try { const raw = localStorage.getItem(this.key); if (raw) Object.assign(this.data, JSON.parse(raw)); } catch (e) { /* private mode: keep going in memory */ }
     },
@@ -668,7 +668,8 @@
     renderInfo() {
       const o = this.o, tier = D.TIERS[o.tier];
       const banner = tier.stars >= 2 ? `<div class="rare-banner${o.tier === 'legendary' ? ' legendary' : ''}" style="--tc:${tier.color}">${ICONS.star.repeat(tier.stars)}<span>${tier.label}!</span></div>` : '';
-      let html = `${banner}<h2 class="info-name"><span id="infoName">${o.name}</span>${o.mode === 'kitchen' ? `<button class="round-btn reroll" id="reroll" aria-label="New name">${ICONS.dice}</button>` : ''}</h2>`;
+      let html = `${banner}<h2 class="info-name"><span id="infoName">${o.name}</span></h2>`;
+      if (o.mode === 'kitchen') html += `<button class="btn btn-dough rename-btn" id="reroll">${ICONS.dice}Pick a new name</button>`;
       if (o.mode === 'kitchen') {
         html += `<div class="info-actions">${this.saved ? '<button class="btn btn-gold" id="goShelf">See my shelf</button>' : '<button class="btn btn-gold" id="saveCreation">Save to my shelf</button>'}<button class="btn btn-dough" id="makeAnother">Make another</button></div>`;
       } else if (o.day && D.FACTS[o.day]) {
@@ -808,7 +809,12 @@
   $('#scene').addEventListener('pointerdown', e => {
     if (Stage.phase === 'tap') { e.preventDefault(); Sound.resume(); Stage.tap(); }
   });
-  $('#stageBack').addEventListener('click', () => { Sound.tap(); if (Stage.nav === 'home') Stage.goHome(); else Stage.close(); });
+  $('#stageBack').addEventListener('click', () => {
+    Sound.tap();
+    if (Stage.nav === 'home') { Stage.goHome(); return; }
+    if (Stage.o && Stage.o.mode === 'kitchen') keepKitchen = true; // backed out before steaming: keep the design
+    Stage.close();
+  });
   $('#lightsBtn').addEventListener('click', () => {
     const off = Stage.el.classList.toggle('lights-off');
     $('#lightsBtn').classList.toggle('on', off);
@@ -849,7 +855,10 @@
   });
 
   /* ---------- kitchen ---------- */
-  const K = Object.assign({ tab: 'dough', color: '#FFE9C7', special: 'plain', face: 'happy', topper: 'santa', extra: 'none', size: 'regular' }, Store.data.draft || {});
+  // The kitchen starts fresh every visit and after "Make another".
+  const K_START = { tab: 'dough', color: '#FFE9C7', special: 'plain', face: 'happy', topper: 'none', extra: 'none', size: 'regular' };
+  const K = Object.assign({}, K_START);
+  let keepKitchen = false;
   const KTABS = [['dough', 'Dough'], ['special', 'Sparkle'], ['face', 'Face'], ['topper', 'Hat'], ['extra', 'Extras'], ['size', 'Size']];
   let kSq = null;
   function kSpec(over = {}) {
@@ -861,6 +870,8 @@
     return spec;
   }
   function renderKitchen() {
+    if (!keepKitchen) Object.assign(K, K_START);
+    keepKitchen = false;
     $('#kTabs').innerHTML = KTABS.map(([id, label]) => `<button class="k-tab" role="tab" data-tab="${id}" aria-selected="${K.tab === id}">${label}</button>`).join('');
     if (!$('#steamPic').firstChild) $('#steamPic').innerHTML = D.steamerClosed(null);
     renderKPreview(false);
@@ -896,7 +907,6 @@
   $('#kOptions').addEventListener('click', e => {
     const b = e.target.closest('.opt'); if (!b) return;
     K[b.dataset.k] = b.dataset.v;
-    Store.data.draft = Object.assign({}, K); Store.save();
     Sound.squish();
     const keep = $('#kOptions').scrollTop;
     renderKPreview(true); renderKOptions();
