@@ -91,7 +91,7 @@ button { cursor: pointer; }
 /* ---------- squishy ---------- */
 .squishy { position: relative; touch-action: none; cursor: grab; }
 .squishy:active { cursor: grabbing; }
-.squish-body { transform-origin: 50% 94%; will-change: transform; }
+.squish-body { transform-origin: 50% 94%; }
 .dumpling-svg { display: block; width: 100%; height: auto; overflow: visible; }
 .face-squish, .face-relief { display: none; }
 .is-squished .face-normal, .is-relief .face-normal { display: none; }
@@ -100,10 +100,11 @@ button { cursor: pointer; }
 .is-squished .face-relief { display: none; }
 .eye { transform-box: fill-box; transform-origin: center; animation: blink 5.5s infinite; animation-delay: var(--bd, 0s); }
 @keyframes blink { 0%, 93%, 100% { transform: scaleY(1); } 95.5% { transform: scaleY(.12); } }
-.dumpling-svg[data-neon] { filter: drop-shadow(0 0 8px var(--neon)) drop-shadow(0 0 18px var(--neon)); }
+
 .glow-layer { opacity: 0; transition: opacity .9s; }
 .lights-off .glow-layer { opacity: .9; }
-.lights-off .dumpling-svg[data-glow] { filter: drop-shadow(0 0 14px #C3FF96) drop-shadow(0 0 36px #8CFF6A); }
+.glow-halo { opacity: 0; transition: opacity .9s; }
+.lights-off .glow-halo { opacity: 1; }
 
 .squish-hint {
   position: absolute; left: 50%; top: 4%;
@@ -237,9 +238,9 @@ button { cursor: pointer; }
 .stage-day { flex: 1; text-align: center; font-size: clamp(22px, 2.8vw, 30px); font-weight: 600; }
 .scene { position: relative; flex: 1; min-height: 0; z-index: 2; }
 .scene.tappable { cursor: pointer; }
-.bs-layer { position: absolute; overflow: visible; transform-origin: 50% 100%; will-change: transform; transition: filter .8s; }
+.bs-layer { position: absolute; overflow: visible; transform-origin: 50% 100%; transition: opacity .8s; }
 .bs-back { z-index: 1; } .bs-front { z-index: 3; } .bs-lid { z-index: 5; }
-.lights-off .bs-layer { filter: brightness(.3); }
+.lights-off .bs-layer { opacity: .25; }
 .rise-clip { position: absolute; inset: 0; z-index: 2; pointer-events: none; }
 .rise-clip.above { z-index: 4; }
 .dumpling-box { position: absolute; pointer-events: auto; }
@@ -435,7 +436,7 @@ button { cursor: pointer; }
 .pz-slot { border-radius: 50%; background: rgba(120,70,20,.18); transform: scale(.8); }
 .pz-d { border: 0; padding: 0; background: none; display: flex; align-items: flex-end; transform-origin: 50% 90%; }
 .pz-d .dumpling-svg { width: 100%; }
-.pz-d.counted .dumpling-svg { filter: drop-shadow(0 0 6px rgba(255,211,110,.95)); }
+.pz-d.counted::before { content: ''; position: absolute; inset: 8% 0 0; border-radius: 50%; background: radial-gradient(closest-side, rgba(255,211,110,.7), rgba(255,211,110,0)); }
 .pz-d.squish { animation: pzSquish .35s ease-out; }
 @keyframes pzSquish { 0% { transform: scale(1); } 35% { transform: scale(1.2, .72); } 70% { transform: scale(.94, 1.08); } 100% { transform: scale(1); } }
 .pz-d.crossed .dumpling-svg { filter: grayscale(1) brightness(.55); opacity: .5; }
@@ -507,3 +508,13 @@ button { cursor: pointer; }
 /* moon badge scales with the calendar square so it never swamps small tiles */
 .tile .badge { width: min(34px, 30%); height: auto; aspect-ratio: 1; }
 .tile .badge svg { width: 60%; height: 60%; }
+
+/* v3: calendar is a simple centered wrap of 25 squares */
+.cal-grid { display: flex !important; flex-wrap: wrap; justify-content: center; align-content: center; }
+.cal-grid .tile { width: var(--tile, 120px); flex: 0 0 auto; }
+.pz-d .dumpling-svg { position: relative; z-index: 1; }
+.dumpling-box { transform-origin: 50% 95%; }
+.info-name .rename-btn { font-size: clamp(16px, 1.8vw, 19px); padding: 9px 16px; text-shadow: none; }
+.stage-info.tall { height: clamp(140px, 20vh, 166px); }
+@media (orientation: landscape) and (max-height: 620px) { .stage-info.tall { height: 112px; } }
+.dumpling-box.hint-low .squish-hint { top: 2%; }

@@ -296,6 +296,9 @@
       requestAnimationFrame(loop);
     }
     addEventListener('resize', size); size();
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) size(); });
+    addEventListener('pageshow', size);
+    addEventListener('hashchange', size);
     if (!reduceMotion) requestAnimationFrame(loop);
   })();
 
@@ -414,10 +417,8 @@
   function calYear() { const d = now(); return d.getMonth() === 0 ? d.getFullYear() - 1 : d.getFullYear(); }
   function renderCalendar() {
     const g = $('#calGrid');
-    const d = now(), td = todayDay(), year = calYear();
-    const lead = new Date(year, 11, 1).getDay();
-    const cells = ['S', 'M', 'T', 'W', 'T', 'F', 'S'].map((w, i) => `<span class="wd${i === 0 || i === 6 ? ' weekend' : ''}" aria-hidden="true">${w}</span>`);
-    for (let i = 0; i < lead; i++) cells.push('<span class="cal-blank" aria-hidden="true"></span>');
+    const d = now(), td = todayDay();
+    const cells = [];
     for (let day = 1; day <= 24; day++) {
       const spec = D.ADVENT[day - 1];
       const today = day === td ? ' today' : '';
@@ -427,8 +428,6 @@
     }
     const xo = xmasOpen();
     cells.push(`<button class="tile xmas ${xo ? 'ready' : 'locked'}${d.getMonth() === 11 && d.getDate() === 25 ? ' today' : ''}" data-day="25" aria-label="Christmas Day">${xo ? '' : `<span class="badge">${ICONS.moon}</span>`}${D.christmasTile()}</button>`);
-    const used = lead + 25;
-    for (let i = used; i < Math.ceil(used / 7) * 7; i++) cells.push('<span class="cal-blank" aria-hidden="true"></span>');
     g.innerHTML = cells.join('');
 
     $('#calDate').innerHTML = `<span>${MONTHS[d.getMonth()]}</span><b>${d.getDate()}</b>`;
@@ -442,15 +441,20 @@
     $('#calNote').textContent = note;
     fitCalendar();
   }
+  // 25 squares in a centered wrap; pick the column count that gives the biggest squares.
   function fitCalendar() {
     const g = $('#calGrid');
     if (!g.clientHeight) return;
-    const items = g.children.length - 7;
-    const rows = Math.ceil(items / 7);
-    const cs = getComputedStyle(g), gap = parseFloat(cs.columnGap) || 12;
-    const w = g.clientWidth - 16, h = g.clientHeight - 24 - 30;
-    const tile = Math.max(44, Math.min((w - gap * 6) / 7, (h - gap * rows) / rows / 1.02, 190));
-    g.style.gridTemplateColumns = `repeat(7, ${Math.floor(tile)}px)`;
+    const n = g.children.length;
+    const gap = parseFloat(getComputedStyle(g).columnGap) || 12;
+    const w = g.clientWidth - 16, h = g.clientHeight - 20;
+    let best = 0;
+    for (let cols = 3; cols <= 9; cols++) {
+      const rows = Math.ceil(n / cols);
+      const t = Math.min((w - gap * (cols - 1)) / cols, (h - gap * (rows - 1)) / rows / 1.02, 200);
+      if (t > best) best = t;
+    }
+    g.style.setProperty('--tile', Math.floor(Math.max(56, best)) + 'px');
   }
   addEventListener('resize', () => { if (current === 'calendar') fitCalendar(); });
   $('#calGrid').addEventListener('click', e => {
@@ -564,21 +568,24 @@
       [this.back, this.front, this.lid].forEach(el => Object.assign(el.style, { left: left + 'px', top: top + 'px', width: S + 'px', height: sh + 'px' }));
       const trio = spec.size === 'trio';
       const scale = trio ? 1 : D.SIZES[spec.size || 'regular'].scale;
-      const Dw = trio ? S * 1.04 : S * 0.74 * scale;
-      const Dh = trio ? Dw * 240 / 328 : Dw * 240 / 228;
+      const ratio = trio ? 240 / 328 : 240 / 228;
+      const Dw = Math.min(trio ? S * 1.1 : S * 0.84 * scale, H * 0.78 / ratio);
+      const Dh = Dw * ratio;
       const rimY = top + sh * (97 / 170);
       const finalTop = H * 0.985 - Dh * 0.95;
       Object.assign(this.box.style, { width: Dw + 'px', left: (W - Dw) / 2 + 'px', top: finalTop + 'px' });
       const startTop = rimY + 6 - Dh * 0.08;
       const risenTop = rimY + Dh * 0.22 - Dh * 0.95;
-      this.g = { W, H, S, sh, rimY, Dh, startOff: startTop - finalTop, risenOff: risenTop - finalTop, steamFinal: `translateY(${-S * 0.06}px) scale(.9)` };
+      this.g = { W, H, S, sh, rimY, Dh, k: Math.min(1, (trio ? 0.95 : 0.76) * S / Dw), startOff: startTop - finalTop, risenOff: risenTop - finalTop, steamFinal: `translateY(${-S * 0.06}px) scale(.9)` };
       Object.assign(this.rays.style, { left: '50%', top: (this.scene.offsetTop + finalTop + Dh * 0.55) + 'px' });
+      // if the "Squish me!" bubble would bump the rarity banner, tuck it lower over the dumpling
+      this.box.classList.toggle('hint-low', finalTop - Dh * 0.14 - 34 < H * 0.015 + 56);
     },
     tapPhase() {
       this.phase = 'tap';
       this.clip.classList.remove('above');
       this.clip.style.clipPath = this.clip.style.webkitClipPath = `inset(0 0 ${this.g.H - this.g.rimY}px 0)`;
-      this.box.style.transform = `translateY(${this.g.startOff}px)`;
+      this.box.style.transform = `translateY(${this.g.startOff}px) scale(${this.g.k})`;
       this.box.style.visibility = 'hidden';
       this.hint.hidden = false; this.hint.textContent = 'Tap 3 times to open!';
       this.meter.hidden = false; $$('span', this.meter).forEach(s => s.classList.remove('on'));
@@ -626,11 +633,13 @@
       if (tk !== this.token) return;
       this.box.style.visibility = 'visible';
       Sound.rise();
+      const k = g.k;
+      const sc = (x, y) => `scale(${(x * k).toFixed(3)}, ${(y * k).toFixed(3)})`;
       await this.box.animate([
-        { transform: `translateY(${g.startOff}px) scale(.88, 1.12)` },
-        { transform: `translateY(${g.risenOff - g.Dh * 0.07}px) scale(.94, 1.1)`, offset: 0.72 },
-        { transform: `translateY(${g.risenOff}px) scale(1.04, .96)`, offset: 0.88 },
-        { transform: `translateY(${g.risenOff}px) scale(1, 1)` },
+        { transform: `translateY(${g.startOff}px) ${sc(0.88, 1.12)}` },
+        { transform: `translateY(${g.risenOff - g.Dh * 0.07}px) ${sc(0.94, 1.1)}`, offset: 0.72 },
+        { transform: `translateY(${g.risenOff}px) ${sc(1.04, 0.96)}`, offset: 0.88 },
+        { transform: `translateY(${g.risenOff}px) ${sc(1, 1)}` },
       ], { duration: 1150, easing: 'cubic-bezier(.25,.8,.35,1)', fill: 'forwards' }).finished;
       if (tk !== this.token) return;
       await wait(380);
@@ -639,8 +648,8 @@
       const arc = Math.min(g.risenOff, 0) - g.Dh * 0.32;
       [this.back, this.front].forEach(el => el.animate([{ transform: 'none' }, { transform: g.steamFinal }], { duration: 700, easing: 'cubic-bezier(.3,.8,.3,1)', fill: 'forwards' }));
       const hop = this.box.animate([
-        { transform: `translateY(${g.risenOff}px) scale(1,1)` },
-        { transform: `translateY(${g.risenOff + g.Dh * 0.04}px) scale(1.1,.9)`, offset: 0.12 },
+        { transform: `translateY(${g.risenOff}px) ${sc(1, 1)}` },
+        { transform: `translateY(${g.risenOff + g.Dh * 0.04}px) ${sc(1.1, 0.9)}`, offset: 0.12 },
         { transform: `translateY(${arc}px) scale(.94,1.08)`, offset: 0.48 },
         { transform: 'translateY(0) scale(1.22,.76)', offset: 0.8 },
         { transform: 'translateY(0) scale(.95,1.05)', offset: 0.91 },
@@ -685,8 +694,7 @@
       const o = this.o, tier = D.TIERS[o.tier];
       const banner = tier.stars >= 2 ? `<div class="rare-banner${o.tier === 'legendary' ? ' legendary' : ''}" style="--tc:${tier.color}">${ICONS.star.repeat(tier.stars)}<span>${tier.label}!</span></div>` : '';
       $('#stageBanner').innerHTML = banner;
-      let html = `<h2 class="info-name"><span id="infoName">${o.name}</span></h2>`;
-      if (o.mode === 'kitchen') html += `<button class="btn btn-dough rename-btn" id="reroll">${ICONS.dice}Pick a new name</button>`;
+      let html = `<h2 class="info-name"><span id="infoName">${o.name}</span>${o.mode === 'kitchen' ? `<button class="btn btn-dough rename-btn" id="reroll">${ICONS.dice}New name</button>` : ''}</h2>`;
       if (o.mode === 'kitchen') {
         html += `<div class="info-actions">${this.saved ? '<button class="btn btn-gold" id="goShelf">See my shelf</button>' : '<button class="btn btn-gold" id="saveCreation">Save to my shelf</button>'}<button class="btn btn-dough" id="makeAnother">Make another</button></div>`;
       } else if (o.day && D.FACTS[o.day]) {
@@ -800,7 +808,7 @@
     return all;
   }
   const pzSvgCache = {};
-  function pzDumpling(color) { return pzSvgCache[color] || (pzSvgCache[color] = D.svg({ body: 'solid', color, face: 'happy' }, { blinkDelay: 99 })); }
+  function pzDumpling(color) { return pzSvgCache[color] || (pzSvgCache[color] = D.svg({ body: 'solid', color, face: 'happy' }, { blinkDelay: 99, still: true })); }
   function pzGroup(count, color, opts = {}) {
     const cells = [];
     const slots = opts.tray ? Math.max(10, Math.ceil(count / 10) * 10) : count;
@@ -910,7 +918,7 @@
       items = list.map(([v, label]) => {
         const spec = kSpec({ [tab]: v, size: 'regular' });
         const w = tab === 'size' ? { mini: 44, regular: 60, mega: 76 }[v] : 74;
-        return `<button class="opt" data-k="${tab}" data-v="${v}" aria-pressed="${K[tab] === v}"><span class="opt-pic"><span style="width:${w}px;display:block">${D.svg(spec, { blinkDelay: 99 })}</span></span>${label}</button>`;
+        return `<button class="opt" data-k="${tab}" data-v="${v}" aria-pressed="${K[tab] === v}"><span class="opt-pic"><span style="width:${w}px;display:block">${D.svg(spec, { blinkDelay: 99, still: true })}</span></span>${label}</button>`;
       });
     }
     el.innerHTML = items.join('');
@@ -940,13 +948,13 @@
     const opened = Store.data.opened.length;
     $('#advCount').textContent = `${opened} of 24 found`;
     $('#advShelf').innerHTML = D.ADVENT.map(a => {
-      if (Store.isOpened(a.day)) return `<button class="shelf-item" data-day="${a.day}"><span class="pic">${D.svg(a)}</span><span class="num">Dec ${a.day}</span>${a.name}</button>`;
+      if (Store.isOpened(a.day)) return `<button class="shelf-item" data-day="${a.day}"><span class="pic">${D.svg(a, { still: true })}</span><span class="num">Dec ${a.day}</span>${a.name}</button>`;
       return `<button class="shelf-item mystery" data-day="${a.day}" aria-label="December ${a.day}, still a surprise"><span class="pic">${D.steamerClosed(a.day)}</span><span class="num">Dec ${a.day}</span>Surprise</button>`;
     }).join('');
     const cr = Store.data.creations;
     $('#kitCount').textContent = cr.length ? `${cr.length} made` : '';
     $('#kitShelf').innerHTML = cr.length
-      ? `<div class="shelf-grid">${cr.map((c, i) => `<button class="shelf-item" data-c="${i}"><span class="pic">${D.svg(c.spec)}</span>${c.name}</button>`).join('')}</div>`
+      ? `<div class="shelf-grid">${cr.map((c, i) => `<button class="shelf-item" data-c="${i}"><span class="pic">${D.svg(c.spec, { still: true })}</span>${c.name}</button>`).join('')}</div>`
       : `<div class="empty-note">Nothing here yet. Design one and steam it!<a class="btn btn-dough" href="#kitchen">Dumpling Kitchen</a></div>`;
   }
   $('#advShelf').addEventListener('click', e => {

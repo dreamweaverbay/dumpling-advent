@@ -19,7 +19,7 @@ const Dumplings = (() => {
   };
 
   const SIZES = {
-    mini:    { label: 'Mini',      scale: 0.62, about: 'Mini size, as small as a grape' },
+    mini:    { label: 'Mini',      scale: 0.72, about: 'Mini size, as small as a grape' },
     regular: { label: 'Regular',   scale: 1,    about: 'Regular size, as big as a plum' },
     mega:    { label: 'Mega',      scale: 1.2,  about: 'Mega size, as big as a grapefruit!' },
     trio:    { label: 'Tiny trio', scale: 1,    about: 'Three minis in one steamer' },
@@ -302,6 +302,11 @@ const Dumplings = (() => {
     defs += `<linearGradient id="${id}-s" x1="0" y1="0" x2="0" y2="1"><stop offset=".5" stop-color="#5A2814" stop-opacity="0"/><stop offset="1" stop-color="#5A2814" stop-opacity="${dark ? 0.4 : 0.2}"/></linearGradient>`;
     defs += `<radialGradient id="${id}-d"><stop offset="0" stop-color="#5A2814" stop-opacity=".38"/><stop offset="1" stop-color="#5A2814" stop-opacity="0"/></radialGradient>`;
 
+    if (spec.body === 'neon' || spec.body === 'glow') {
+      const hc = spec.body === 'neon' ? c : '#B8FF8C';
+      defs += `<radialGradient id="${id}-g"><stop offset=".45" stop-color="${hc}" stop-opacity=".75"/><stop offset="1" stop-color="${hc}" stop-opacity="0"/></radialGradient>`;
+      behind += `<ellipse class="${spec.body === 'glow' ? 'glow-halo' : 'neon-halo'}" cx="100" cy="116" rx="112" ry="92" fill="url(#${id}-g)"/>`;
+    }
     if (extras.includes('ears')) {
       behind += `<circle cx="50" cy="68" r="18" fill="${shade(c, -0.04)}"/><circle cx="50" cy="68" r="9" fill="#FFC2D1"/><circle cx="150" cy="68" r="18" fill="${shade(c, -0.04)}"/><circle cx="150" cy="68" r="9" fill="#FFC2D1"/>`;
     }
@@ -310,13 +315,13 @@ const Dumplings = (() => {
     if (spec.body === 'rainbow') clip += wedges(['#FF9AA2', '#FFB777', '#FFE27A', '#9BE59B', '#8CC8FF', '#C3A6FF'], 6);
     if (spec.body === 'stripes') clip += wedges(spec.colors || [RED, CREAM], 12);
     if (spec.body === 'galaxy') {
-      defs += `<filter id="${id}-b" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="9"/></filter>`;
-      clip += `<ellipse cx="70" cy="140" rx="40" ry="22" fill="#FF5FB8" opacity=".45" filter="url(#${id}-b)"/><ellipse cx="135" cy="90" rx="34" ry="18" fill="#3FD3FF" opacity=".4" filter="url(#${id}-b)"/>`;
+      defs += `<radialGradient id="${id}-n1"><stop offset="0" stop-color="#FF5FB8" stop-opacity=".55"/><stop offset="1" stop-color="#FF5FB8" stop-opacity="0"/></radialGradient><radialGradient id="${id}-n2"><stop offset="0" stop-color="#3FD3FF" stop-opacity=".5"/><stop offset="1" stop-color="#3FD3FF" stop-opacity="0"/></radialGradient>`;
+      clip += `<ellipse cx="70" cy="140" rx="58" ry="34" fill="url(#${id}-n1)"/><ellipse cx="135" cy="90" rx="50" ry="28" fill="url(#${id}-n2)"/>`;
       clip += glitterParticles(spec, rnd, 90, ['#FFFFFF', '#FFFFFF', '#9DEBFF', '#FF9AD8', '#FFE27A', '#C9AEFF'], true);
     }
     if (spec.body === 'holo' || spec.holo) {
       defs += `<linearGradient id="${id}-o" x1="0" y1="0" x2="1" y2="1" spreadMethod="reflect"><stop offset="0" stop-color="#FFB3F0"/><stop offset=".33" stop-color="#B3E5FF"/><stop offset=".66" stop-color="#C8FFD4"/><stop offset="1" stop-color="#FFF2B3"/>
-        <animateTransform attributeName="gradientTransform" type="translate" values="-1 -1;1 1;-1 -1" dur="5s" repeatCount="indefinite"/></linearGradient>`;
+        ${opts.still ? '' : '<animateTransform attributeName="gradientTransform" type="translate" values="-1 -1;1 1;-1 -1" dur="5s" repeatCount="indefinite"/>'}</linearGradient>`;
       clip += `<rect x="0" y="30" width="200" height="160" fill="url(#${id}-o)" opacity="${spec.holo ? 0.3 : 0.42}"/>`;
     }
     if (spec.body === 'glitter') clip += glitterParticles(spec, rnd, 70, spec.glitter || [shade(c, -0.4), '#FFFFFF', shade(c, 0.5), '#FFD36E'], spec.stars);
@@ -387,13 +392,13 @@ const Dumplings = (() => {
       const pos = [[-6, 70], [92, 58], [190, 70]];
       let defs = '', body = '';
       list.forEach((s, i) => {
-        const p = parts(s, id + 't' + i);
+        const p = parts(s, id + 't' + i, { still: opts.still });
         defs += p.defs;
         body += `<g transform="translate(${pos[i][0]} ${pos[i][1]}) scale(.6)">${p.body}</g>`;
       });
       return `<svg class="dumpling-svg" ${attrs.join(' ')} viewBox="-14 -50 328 240" ${label} style="--bd:${bd}s"><defs>${defs}</defs>${body}</svg>`;
     }
-    const p = parts(spec, id, { sheen: opts.sheen });
+    const p = parts(spec, id, { sheen: opts.sheen && !opts.still, still: opts.still });
     return `<svg class="dumpling-svg" ${attrs.join(' ')} viewBox="${VB}" ${label} style="--bd:${bd}s${spec.body === 'neon' ? ';--neon:' + spec.color : ''}"><defs>${p.defs}</defs>${p.body}</svg>`;
   }
 
@@ -432,7 +437,7 @@ const Dumplings = (() => {
   }
   function steamerOpen(tag, spec) {
     const trio = spec.size === 'trio';
-    const inner = svg(spec).replace('<svg ', trio ? '<svg x="6" y="-20" width="188" height="138" ' : '<svg x="34" y="-28" width="132" height="139" ');
+    const inner = svg(spec, { still: true }).replace('<svg ', trio ? '<svg x="6" y="-20" width="188" height="138" ' : '<svg x="34" y="-28" width="132" height="139" ');
     return `<svg class="steamer-svg" viewBox="0 -34 200 204" aria-hidden="true">${steamerBack()}${inner}${steamerFront(tag)}</svg>`;
   }
 
@@ -486,19 +491,19 @@ const Dumplings = (() => {
         break;
       case 'filling': inner = halfBun('#B5653A', '<circle cx="96" cy="112" r="6" fill="#5FAE4E"/><circle cx="132" cy="104" r="5" fill="#5FAE4E"/><circle cx="114" cy="120" r="4" fill="#E0874A"/><circle cx="148" cy="118" r="5" fill="#5FAE4E"/>'); break;
       case 'sweet': inner = halfBun('#FFD45C', '<path d="M80 120 Q100 108 118 118 Q140 106 160 120" stroke="#fff" stroke-width="4" fill="none" opacity=".6" stroke-linecap="round"/>'); break;
-      case 'pleats': inner = nest(svg(cream, { blinkDelay: 99 }), 50, -6, 140, 147); break;
-      case 'bao': inner = nest(svg({ body: 'solid', color: '#FBF6EF', face: 'joy' }, { blinkDelay: 99 }), 50, -6, 140, 147); break;
+      case 'pleats': inner = nest(svg(cream, { blinkDelay: 99, still: true }), 50, -6, 140, 147); break;
+      case 'bao': inner = nest(svg({ body: 'solid', color: '#FBF6EF', face: 'joy' }, { blinkDelay: 99, still: true }), 50, -6, 140, 147); break;
       case 'stack':
         inner = `<g transform="translate(46 -20) scale(.74)"><g transform="translate(0 112)">${steamerFront(null)}</g><g transform="translate(0 56)">${steamerFront(null)}</g>${steamerFront(null)}${steamerLid()}</g>`;
         break;
       case 'newyear':
-        inner = `${nest(svg({ body: 'solid', color: '#FFF1DE', face: 'joy' }, { blinkDelay: 99 }), 22, 40, 90, 95)}${nest(svg({ body: 'solid', color: '#FFE9C7', face: 'happy' }, { blinkDelay: 99 }), 92, 52, 76, 80)}
+        inner = `${nest(svg({ body: 'solid', color: '#FFF1DE', face: 'joy' }, { blinkDelay: 99, still: true }), 22, 40, 90, 95)}${nest(svg({ body: 'solid', color: '#FFE9C7', face: 'happy' }, { blinkDelay: 99, still: true }), 92, 52, 76, 80)}
           <path d="M196 6 L196 22" stroke="#C9921C" stroke-width="3"/><rect x="180" y="20" width="32" height="8" rx="3" fill="${GOLD}"/>
           <ellipse cx="196" cy="54" rx="30" ry="28" fill="${RED}"/><path d="M196 26 Q178 54 196 82 M196 26 Q214 54 196 82" stroke="#B42F2A" stroke-width="2.5" fill="none"/>
           <rect x="180" y="80" width="32" height="8" rx="3" fill="${GOLD}"/><path d="M190 88 L190 110 M196 88 L196 114 M202 88 L202 110" stroke="${GOLD}" stroke-width="3" stroke-linecap="round"/>`;
         break;
       case 'world':
-        inner = crescent(62, 112, '#FFE9C7', 1.1) + crescent(150, 112, '#FFF1DE', 1.1) + nest(svg({ body: 'solid', color: '#FBF6EF', face: 'happy' }, { blinkDelay: 99 }), 160, 50, 68, 72) +
+        inner = crescent(62, 112, '#FFE9C7', 1.1) + crescent(150, 112, '#FFF1DE', 1.1) + nest(svg({ body: 'solid', color: '#FBF6EF', face: 'happy' }, { blinkDelay: 99, still: true }), 160, 50, 68, 72) +
           `<path d="M18 128 L222 128" stroke="rgba(255,255,255,.25)" stroke-width="4" stroke-linecap="round"/>`;
         break;
       default: inner = '';
